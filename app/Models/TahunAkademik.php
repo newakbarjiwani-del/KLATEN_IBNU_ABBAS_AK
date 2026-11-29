@@ -17,4 +17,15 @@ class TahunAkademik extends Model
     protected $fillable = [
         'thn_aka',
     ];
+
+    public static function dikenal(string $nilai): string
+    {
+        $nilai = trim($nilai);
+
+        if ($nilai === '' || mb_strlen($nilai) > 30) {
+            return '';
+        }
+
+        return static::query()->where('thn_aka', $nilai)->exists() ? $nilai : '';
+    }
 }

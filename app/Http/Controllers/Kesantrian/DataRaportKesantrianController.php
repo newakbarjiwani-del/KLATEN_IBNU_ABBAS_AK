@@ -30,10 +30,10 @@ class DataRaportKesantrianController extends Controller
         $kategori = KategoriRaportKesantrian::untuk($unit);
         $years = TahunAkademik::query()->orderBy('urut', 'desc')->get();
 
-        $selectedPeriode = (string) $request->input('periode', '');
-        $tglAwal = (string) $request->input('tgl_awal', '');
-        $tglAkhir = (string) $request->input('tgl_akhir', '');
-        $search = trim((string) $request->input('q', ''));
+        $selectedPeriode = TahunAkademik::dikenal((string) $request->input('periode', ''));
+        $tglAwal = $this->tanggal((string) $request->input('tgl_awal', ''));
+        $tglAkhir = $this->tanggal((string) $request->input('tgl_akhir', ''));
+        $search = mb_substr(trim((string) $request->input('q', '')), 0, 70);
         $columnGroups = [
             'periode' => ['sql' => 'r.periode', 'label' => 'Tahun akademik'],
             'NOCUST' => ['sql' => 'r.NOCUST', 'label' => 'NIS'],
@@ -142,10 +142,10 @@ class DataRaportKesantrianController extends Controller
 
     private function filtered(Request $request, string $unit): Builder
     {
-        $selectedPeriode = (string) $request->input('periode', '');
-        $tglAwal = (string) $request->input('tgl_awal', '');
-        $tglAkhir = (string) $request->input('tgl_akhir', '');
-        $search = trim((string) $request->input('q', ''));
+        $selectedPeriode = TahunAkademik::dikenal((string) $request->input('periode', ''));
+        $tglAwal = $this->tanggal((string) $request->input('tgl_awal', ''));
+        $tglAkhir = $this->tanggal((string) $request->input('tgl_akhir', ''));
+        $search = mb_substr(trim((string) $request->input('q', '')), 0, 70);
         $like = '%'.addcslashes($search, '%_\\').'%';
 
         return UnitRaport::batasi(
@@ -235,6 +235,19 @@ class DataRaportKesantrianController extends Controller
             'tahun' => $periode,
             'semester' => '',
         ];
+    }
+
+    private function tanggal(string $nilai): string
+    {
+        $nilai = trim($nilai);
+
+        if ($nilai === '' || $nilai === '0000-00-00') {
+            return '';
+        }
+
+        $parsed = date_create($nilai);
+
+        return $parsed === false ? '' : $parsed->format('Y-m-d');
     }
 
     private function tanggalIndonesia(mixed $value): string

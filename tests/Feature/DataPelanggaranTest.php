@@ -27,6 +27,8 @@ class DataPelanggaranTest extends TestCase
             $table->string('kel', 20)->nullable();
             $table->integer('urut')->nullable();
             $table->string('password')->nullable();
+            $table->string('unit', 50)->nullable();
+            $table->string('akses', 30)->nullable();
         });
 
         Schema::create('mst_thn_aka', function (Blueprint $table) {
@@ -39,6 +41,7 @@ class DataPelanggaranTest extends TestCase
             $table->text('jenis_pelangaran')->nullable();
             $table->smallInteger('skor')->nullable();
             $table->string('keterangan', 20)->nullable();
+            $table->string('unit', 20)->nullable();
             $table->timestamp('deleted_at')->nullable();
         });
 
@@ -47,6 +50,8 @@ class DataPelanggaranTest extends TestCase
             $table->string('NOCUST', 15)->nullable();
             $table->string('NMCUST', 70)->nullable();
             $table->string('DESC02', 50)->nullable();
+            $table->string('CODE02', 50)->nullable();
+            $table->string('DESC03', 50)->nullable();
         });
 
         Schema::create('akademik_pelanggaran', function (Blueprint $table) {
@@ -76,8 +81,8 @@ class DataPelanggaranTest extends TestCase
             ->assertSee('Farel Raditya')
             ->assertSee('9999999999')
             ->assertSee('VII 2')
-            ->assertSee('class="is-searchable"', false)
-            ->assertSee('Cari tahun akademik')
+            ->assertDontSee('class="is-searchable"', false)
+            ->assertDontSee('Cari tahun akademik')
             ->assertDontSee('belum diisi.');
     }
 
@@ -106,6 +111,18 @@ class DataPelanggaranTest extends TestCase
             ->assertOk()
             ->assertSee('Farel Raditya')
             ->assertDontSee('Ahmad Alif');
+
+        $this->actingAs($admin)
+            ->get('/kesantrian/data-pelanggaran?thn_aka=bukan-tahun&kelas=bukan-kelas')
+            ->assertOk()
+            ->assertSee('Ahmad Alif')
+            ->assertSee('Farel Raditya');
+
+        $this->actingAs($admin)
+            ->get('/kesantrian/data-pelanggaran?q=%')
+            ->assertOk()
+            ->assertDontSee('Ahmad Alif')
+            ->assertDontSee('Farel Raditya');
     }
 
     public function test_detail_endpoint_returns_json_history_for_student(): void
@@ -123,6 +140,42 @@ class DataPelanggaranTest extends TestCase
                 'total_pelanggaran' => 20,
                 'total_remisi' => 5,
                 'total_skor' => 15,
+            ]);
+    }
+
+    public function test_detail_keeps_the_clicked_name_when_several_students_share_an_nis(): void
+    {
+        $this->seedData();
+        TahunAkademik::query()->create(['thn_aka' => '2026/2027 - GANJIL']);
+        Santri::query()->create(['NOCUST' => '-', 'NMCUST' => 'Anindita Dyah', 'DESC02' => 'KMI']);
+        Santri::query()->create(['NOCUST' => '-', 'NMCUST' => 'Audi Fika', 'DESC02' => 'KMI']);
+        Santri::query()->create(['NOCUST' => '-', 'NMCUST' => 'Audi Fika', 'DESC02' => 'KMI']);
+        CatatanPelanggaran::query()->create([
+            'NOCUST' => '-',
+            'tgl_kejadian' => '2026-11-27',
+            'skor_kredit' => 75,
+            'id_pelanggaran' => 1,
+            'thn_aka' => '2026/2027 - GANJIL',
+        ]);
+        $admin = $this->kesantrianAdmin();
+
+        $this->actingAs($admin)
+            ->get('/kesantrian/data-pelanggaran?thn_aka=2026/2027 - GANJIL')
+            ->assertOk()
+            ->assertDontSee('Audi Fika')
+            ->assertDontSee('Anindita Dyah')
+            ->assertDontSee('150');
+
+        $this->actingAs($admin)
+            ->getJson('/kesantrian/data-pelanggaran/detail?'.http_build_query([
+                'nis' => '-',
+                'thn' => '2026/2027 - GANJIL',
+            ]))
+            ->assertOk()
+            ->assertJson([
+                'nis' => '-',
+                'nama' => '-',
+                'total_pelanggaran' => 75,
             ]);
     }
 

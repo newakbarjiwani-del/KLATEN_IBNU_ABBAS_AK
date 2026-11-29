@@ -39,6 +39,7 @@ class HafalanController extends Controller
 
         try {
             $periods = $this->periods('akademik_upload_tahfidz', 'periode', 'akademik_upload_tahfidz.periode');
+            $periode = $this->pilihan($periode, $periods, 10);
             $records = ColumnGroup::order(
                 $this->filterSiswa(
                     DB::query()->fromSub($this->unggahan($periode, $dari, $sampai, $groupKey === 'NMCUST'), 'gabungan'),
@@ -247,6 +248,11 @@ class HafalanController extends Controller
         $search = mb_substr(trim((string) $request->query('q', '')), 0, 70);
 
         try {
+            $periode = $this->pilihan(
+                $periode,
+                $this->periods('akademik_upload_tahfidz', 'periode', 'akademik_upload_tahfidz.periode'),
+                10,
+            );
             $records = $this->filterSiswa(
                 DB::query()->fromSub($this->unggahan($periode, $dari, $sampai), 'gabungan'),
                 $search,
@@ -279,6 +285,11 @@ class HafalanController extends Controller
         $selectedPeriod = trim((string) $request->query('periode', ''));
 
         try {
+            $selectedPeriod = $this->pilihan(
+                $selectedPeriod,
+                $this->periods('oldakademik_setoran', 'thn_aka', 'oldakademik_setoran.thn_aka'),
+                30,
+            );
             $query = DB::table('oldakademik_setoran as h')
                 ->leftJoin('scctcust as s', 's.NOCUST', '=', 'h.NOCUST')
                 ->select([
@@ -337,8 +348,8 @@ class HafalanController extends Controller
     {
         try {
             $search = mb_substr(trim((string) $request->query('q', '')), 0, 70);
-            $selectedPeriod = trim((string) $request->query('periode', ''));
             $periods = $this->periods('oldakademik_setoran', 'thn_aka', 'oldakademik_setoran.thn_aka');
+            $selectedPeriod = $this->pilihan(trim((string) $request->query('periode', '')), $periods, 30);
 
             $query = DB::table('oldakademik_setoran as h')
                 ->leftJoin('scctcust as s', 's.NOCUST', '=', 'h.NOCUST')
@@ -438,6 +449,7 @@ class HafalanController extends Controller
 
         try {
             $periods = $this->periods('akademik_upload_tahfidz', 'periode', 'akademik_upload_tahfidz.periode');
+            $bulan = $this->bulanSah($bulan, $periods);
             $records = $bulan === []
                 ? null
                 : $this->capaian($bulan, $search)->paginate(30)->withQueryString();
@@ -473,6 +485,17 @@ class HafalanController extends Controller
         }
 
         try {
+            $bulan = $this->bulanSah(
+                $bulan,
+                $this->periods('akademik_upload_tahfidz', 'periode', 'akademik_upload_tahfidz.periode'),
+            );
+
+            if ($bulan === []) {
+                return redirect()
+                    ->route('tahfidz.menu', 'laporan-capaian')
+                    ->withErrors(['bulan' => 'Pilih minimal satu bulan.']);
+            }
+
             $records = $this->capaian($bulan, mb_substr(trim((string) $request->query('q', '')), 0, 70))
                 ->limit(5000)
                 ->get();
@@ -734,11 +757,34 @@ class HafalanController extends Controller
 
         return collect($raw)
             ->map(fn (mixed $nilai): string => trim((string) $nilai))
-            ->filter(fn (string $nilai): bool => $nilai !== '' && mb_strlen($nilai) <= 10)
+            ->filter(fn (string $nilai): bool => preg_match('/^\d{4}-?\d{2}$/', $nilai) === 1)
             ->unique()
             ->sort()
             ->values()
             ->all();
+    }
+
+    /**
+     * @param  array<int, string>  $bulan
+     * @return array<int, string>
+     */
+    private function bulanSah(array $bulan, Collection $daftar): array
+    {
+        return array_values(array_filter(
+            $bulan,
+            fn (string $nilai): bool => $daftar->contains(fn (mixed $item): bool => (string) $item === $nilai),
+        ));
+    }
+
+    private function pilihan(string $nilai, Collection $daftar, int $batas): string
+    {
+        $nilai = trim($nilai);
+
+        if ($nilai === '' || mb_strlen($nilai) > $batas) {
+            return '';
+        }
+
+        return $daftar->contains(fn (mixed $item): bool => (string) $item === $nilai) ? $nilai : '';
     }
 
     private function labelBulan(string $periode): string

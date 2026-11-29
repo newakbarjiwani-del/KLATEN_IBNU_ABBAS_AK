@@ -17,7 +17,7 @@
             @include('partials.keep-grup')
             <label>
                 Tahun Akademik
-                <select class="is-searchable" name="thn_aka" data-search-placeholder="Cari tahun akademik...">
+                <select name="thn_aka">
                     <option value="">Semua Tahun Akademik</option>
                     @foreach ($years as $year)
                         <option value="{{ $year->thn_aka }}" @selected($selectedYear === $year->thn_aka)>{{ $year->thn_aka }}</option>
@@ -37,7 +37,7 @@
 
             <label>
                 NIS / Nama Siswa
-                <input name="q" value="{{ $search }}" placeholder="Ketik NIS atau nama santri..." autocomplete="off">
+                <input name="q" value="{{ $search }}" placeholder="Ketik NIS atau nama santri..." maxlength="70" autocomplete="off">
             </label>
 
             <div class="filter-actions">
@@ -107,7 +107,7 @@
                             <td class="col-total">{{ $row->total_skor }}</td>
                             <td class="col-thn">{{ $row->thn_aka }}</td>
                             <td class="col-action">
-                                <button type="button" class="btn-detail" data-nis="{{ trim((string) $row->NOCUST) }}" data-thn="{{ $row->thn_aka }}" title="Lihat rincian riwayat pelanggaran santri">
+                                <button type="button" class="btn-detail" data-nis="{{ trim((string) $row->NOCUST) }}" data-nama="{{ trim((string) $row->NMCUST) }}" data-thn="{{ $row->thn_aka }}" title="Lihat rincian riwayat pelanggaran santri">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                                         <circle cx="12" cy="12" r="3"></circle>
@@ -237,13 +237,14 @@
             document.querySelectorAll('.btn-detail').forEach(function (btn) {
                 btn.addEventListener('click', function () {
                     var nis = btn.getAttribute('data-nis');
+                    var nama = btn.getAttribute('data-nama') || '';
                     var thn = btn.getAttribute('data-thn');
 
                     if (window.portalProgress) {
                         window.portalProgress.start();
                     }
 
-                    fetch(@json(route('kesantrian.data-pelanggaran.detail')).concat('?nis=').concat(encodeURIComponent(nis)).concat('&thn=').concat(encodeURIComponent(thn)), {
+                    fetch(@json(route('kesantrian.data-pelanggaran.detail')).concat('?nis=').concat(encodeURIComponent(nis)).concat('&nama=').concat(encodeURIComponent(nama)).concat('&thn=').concat(encodeURIComponent(thn)), {
                         headers: { 'Accept': 'application/json' }
                     }).then(function (response) {
                         if (!response.ok) {

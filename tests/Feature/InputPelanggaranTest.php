@@ -26,6 +26,7 @@ class InputPelanggaranTest extends TestCase
             $table->integer('urut')->nullable();
             $table->string('password')->nullable();
             $table->string('unit', 50)->nullable();
+            $table->string('akses', 30)->nullable();
         });
 
         Schema::create('mst_thn_aka', function (Blueprint $table) {
@@ -46,6 +47,9 @@ class InputPelanggaranTest extends TestCase
             $table->increments('CUSTID');
             $table->string('NOCUST', 15)->nullable();
             $table->string('NMCUST', 70)->nullable();
+            $table->string('DESC02', 50)->nullable();
+            $table->string('CODE02', 50)->nullable();
+            $table->string('DESC03', 50)->nullable();
         });
 
         Schema::create('akademik_pelanggaran', function (Blueprint $table) {
@@ -87,6 +91,7 @@ class InputPelanggaranTest extends TestCase
             ->assertSee('Ketik NIS atau nama santri...')
             ->assertSee('class="is-searchable"', false)
             ->assertSee('Cari pelanggaran')
+            ->assertDontSee('Cari tahun akademik')
             ->assertDontSee('belum diisi.');
 
         $this->actingAs($admin)

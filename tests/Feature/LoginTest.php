@@ -214,7 +214,7 @@ class LoginTest extends TestCase
             ->assertSee('Tahfidz')
             ->assertSee('Raport Akademik')
             ->assertSee('Master Tahun Akademik')
-            ->assertSee('Data Setoran dan Tahfidz');
+            ->assertSee('Data Tahfidz');
 
         $this->get('/kesantrian')->assertOk();
         $this->get('/tahfidz')->assertOk();
@@ -228,7 +228,7 @@ class LoginTest extends TestCase
         $this->get('/tahfidz')
             ->assertOk()
             ->assertSee('SMP')
-            ->assertSee('Data Setoran dan Tahfidz')
+            ->assertSee('Data Tahfidz')
             ->assertDontSee('Master Tahun Akademik');
         $this->get('/kesantrian')->assertRedirect('/tahfidz');
         $this->get('/akademik')->assertRedirect('/tahfidz');

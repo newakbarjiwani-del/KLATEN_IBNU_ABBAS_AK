@@ -31,8 +31,14 @@ class InputRaportKesantrianController extends Controller
         $unit = UnitRaport::dipilih($request->query('unit'));
         $kategori = KategoriRaportKesantrian::untuk($unit);
         $years = TahunAkademik::query()->orderBy('urut', 'desc')->get();
-        $selectedYear = (string) $request->input('periode', $years->first()?->thn_aka ?? '');
-        $selectedDate = (string) $request->input('tgl', now()->format('Y-m-d'));
+        $selectedYear = TahunAkademik::dikenal((string) $request->input('periode', ''));
+
+        if ($selectedYear === '') {
+            $selectedYear = (string) ($years->first()?->thn_aka ?? '');
+        }
+
+        $parsedDate = date_create((string) $request->input('tgl', ''));
+        $selectedDate = $parsedDate === false ? now()->format('Y-m-d') : $parsedDate->format('Y-m-d');
         $previewRows = session('preview_unit') === $unit ? session('preview_rows', []) : [];
 
         $recentSaved = collect();
@@ -134,7 +140,12 @@ class InputRaportKesantrianController extends Controller
         }
 
         $allowed = array_fill_keys(array_column($items, 'id'), true);
-        $periode = trim((string) $request->input('periode'));
+        $periode = TahunAkademik::dikenal(trim((string) $request->input('periode')));
+
+        if ($periode === '') {
+            return back()->with('error', 'Tahun akademik tidak ada di master.')->withInput();
+        }
+
         $tgl = (string) $request->input('tgl');
         $savedCount = 0;
         $skippedCount = 0;

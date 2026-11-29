@@ -24,7 +24,7 @@
             </label>
             <label>
                 Tahun akademik
-                <select class="is-searchable" name="thn_aka" data-search-placeholder="Cari tahun akademik..." required>
+                <select name="thn_aka" required>
                     <option value="">Pilih tahun</option>
                     @foreach ($years as $year)
                         <option value="{{ $year->thn_aka }}" @selected(old('thn_aka') === $year->thn_aka)>{{ $year->thn_aka }}</option>

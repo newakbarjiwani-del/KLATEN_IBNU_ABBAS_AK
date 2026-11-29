@@ -23,12 +23,21 @@ class DataPelanggaranController extends Controller
             $years = TahunAkademik::query()->orderByDesc('urut')->get();
             $classes = Santri::daftarKelas();
 
-            $selectedYear = trim((string) $request->query('thn_aka', ''));
-            $selectedClass = trim((string) $request->query('kelas', ''));
-            $search = trim((string) $request->query('q', ''));
+            $selectedYear = TahunAkademik::dikenal((string) $request->query('thn_aka', ''));
+            $selectedClass = Santri::teksTerdaftar('DESC02', (string) $request->query('kelas', ''));
+            $search = mb_substr(trim((string) $request->query('q', '')), 0, 70);
+
+            $identitas = DB::table('scctcust')
+                ->select('NOCUST')
+                ->selectRaw('MIN(NMCUST) as NMCUST')
+                ->selectRaw('MIN(DESC02) as DESC02')
+                ->groupBy('NOCUST')
+                ->havingRaw('COUNT(DISTINCT TRIM(NMCUST)) = 1');
 
             $query = DB::table('akademik_pelanggaran as p')
-                ->leftJoin('scctcust as c', 'c.NOCUST', '=', 'p.NOCUST')
+                ->leftJoinSub($identitas, 'c', function ($join): void {
+                    $join->on('c.NOCUST', '=', 'p.NOCUST');
+                })
                 ->select(
                     'p.NOCUST',
                     'c.NMCUST',
@@ -50,9 +59,10 @@ class DataPelanggaranController extends Controller
             }
 
             if ($search !== '') {
-                $query->where(function ($q) use ($search): void {
-                    $q->where('p.NOCUST', 'like', "%{$search}%")
-                        ->orWhere('c.NMCUST', 'like', "%{$search}%");
+                $like = '%'.addcslashes($search, '%_\\').'%';
+                $query->where(function ($q) use ($like): void {
+                    $q->where('p.NOCUST', 'like', $like)
+                        ->orWhere('c.NMCUST', 'like', $like);
                 });
             }
 
@@ -92,15 +102,37 @@ class DataPelanggaranController extends Controller
 
     public function detail(Request $request): JsonResponse
     {
-        $nis = trim((string) $request->query('nis', ''));
-        $thnAka = trim((string) $request->query('thn', ''));
+        $nis = mb_substr(trim((string) $request->query('nis', '')), 0, 15);
+        $nama = mb_substr(trim((string) $request->query('nama', '')), 0, 70);
+        $thnAka = mb_substr(trim((string) $request->query('thn', '')), 0, 30);
 
         if ($nis === '') {
             return response()->json(['message' => 'NIS tidak valid.'], 422);
         }
 
         try {
-            $santri = Santri::query()->where('NOCUST', $nis)->first();
+            $namaTersimpan = Santri::query()
+                ->where('NOCUST', $nis)
+                ->orderBy('CUSTID')
+                ->pluck('NMCUST')
+                ->map(fn (mixed $nilai): string => trim((string) $nilai))
+                ->filter(fn (string $nilai): bool => $nilai !== '')
+                ->unique()
+                ->values();
+            $santri = null;
+
+            if ($nama !== '' && $namaTersimpan->contains($nama)) {
+                $santri = Santri::query()
+                    ->where('NOCUST', $nis)
+                    ->where('NMCUST', $nama)
+                    ->orderBy('CUSTID')
+                    ->first();
+            } elseif ($nama === '' && $namaTersimpan->count() === 1) {
+                $santri = Santri::query()
+                    ->where('NOCUST', $nis)
+                    ->orderBy('CUSTID')
+                    ->first();
+            }
 
             $items = DB::table('akademik_pelanggaran as p')
                 ->leftJoin('akademik_ref_langgar as r', function ($join): void {
@@ -128,7 +160,7 @@ class DataPelanggaranController extends Controller
 
         return response()->json([
             'nis' => $nis,
-            'nama' => $santri?->nama() ?: $nis,
+            'nama' => $santri?->nama() ?: ($nama !== '' ? $nama : '-'),
             'kelas' => trim((string) ($santri?->DESC02 ?? '')),
             'thn_aka' => $thnAka,
             'total_pelanggaran' => (int) $items->sum('skor_kredit'),

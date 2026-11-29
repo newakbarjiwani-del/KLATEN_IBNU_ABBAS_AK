@@ -21,6 +21,8 @@ class KesantrianDashboardTest extends TestCase
             $table->string('kel', 20)->nullable();
             $table->integer('urut')->nullable();
             $table->string('password')->nullable();
+            $table->string('unit', 50)->nullable();
+            $table->string('akses', 30)->nullable();
         });
 
         Schema::create('mst_thn_aka', function (Blueprint $table) {
@@ -33,6 +35,8 @@ class KesantrianDashboardTest extends TestCase
             $table->string('NOCUST', 15)->nullable();
             $table->string('NMCUST', 70)->nullable();
             $table->string('DESC02', 50)->nullable();
+            $table->string('CODE02', 50)->nullable();
+            $table->string('DESC03', 50)->nullable();
         });
 
         Schema::create('akademik_pelanggaran', function (Blueprint $table) {
@@ -45,6 +49,22 @@ class KesantrianDashboardTest extends TestCase
             $table->smallInteger('id_remisi')->nullable();
             $table->text('keterangan')->nullable();
             $table->string('thn_aka', 30)->nullable();
+        });
+
+        Schema::create('akademik_ref_raport_kategori', function (Blueprint $table) {
+            $table->id();
+            $table->string('unit', 20);
+            $table->string('nama', 80);
+            $table->unsignedSmallInteger('urut')->default(1);
+            $table->timestamp('deleted_at')->nullable();
+        });
+
+        Schema::create('akademik_ref_raport_item', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('kategori_id');
+            $table->string('nama', 80);
+            $table->unsignedSmallInteger('urut')->default(1);
+            $table->timestamp('deleted_at')->nullable();
         });
     }
 

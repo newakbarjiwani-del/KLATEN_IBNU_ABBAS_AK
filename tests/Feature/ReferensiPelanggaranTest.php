@@ -25,6 +25,7 @@ class ReferensiPelanggaranTest extends TestCase
             $table->integer('urut')->nullable();
             $table->string('password')->nullable();
             $table->string('unit', 50)->nullable();
+            $table->string('akses', 30)->nullable();
         });
 
         Schema::create('akademik_ref_langgar', function (Blueprint $table) {

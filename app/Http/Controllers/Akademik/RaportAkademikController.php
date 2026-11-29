@@ -49,8 +49,8 @@ class RaportAkademikController extends Controller
             $years = TahunAkademik::query()->orderByDesc('urut')->get();
             $classes = Santri::daftarUnitKelas();
 
-            $selectedYear = trim((string) $request->query('thn_aka', ''));
-            $selectedClass = (string) $request->query('kelas', '');
+            $selectedYear = TahunAkademik::dikenal((string) $request->query('thn_aka', ''));
+            $selectedClass = Santri::kunciKelasDikenal((string) $request->query('kelas', ''));
             $search = mb_substr(trim((string) $request->query('q', '')), 0, 70);
             $groups = [
                 'NOCUST' => ['sql' => 'r.NOCUST', 'label' => 'NIS'],
@@ -350,8 +350,8 @@ class RaportAkademikController extends Controller
 
     private function filteredRaport(Request $request): Builder
     {
-        $selectedYear = trim((string) $request->query('thn_aka', ''));
-        $selectedClass = (string) $request->query('kelas', '');
+        $selectedYear = TahunAkademik::dikenal((string) $request->query('thn_aka', ''));
+        $selectedClass = Santri::kunciKelasDikenal((string) $request->query('kelas', ''));
         $search = mb_substr(trim((string) $request->query('q', '')), 0, 70);
 
         $query = DB::table('akademik_rapot as r')

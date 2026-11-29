@@ -95,7 +95,7 @@
             <div class="filter-field is-search">
                 <label>
                     NIS / Nama Santri
-                    <input name="q" value="{{ $search }}" placeholder="Ketik NIS atau nama santri..." autocomplete="off">
+                    <input name="q" value="{{ $search }}" placeholder="Ketik NIS atau nama santri..." maxlength="70" autocomplete="off">
                 </label>
             </div>
 

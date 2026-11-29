@@ -22,6 +22,8 @@ class TahunAkademikTest extends TestCase
             $table->string('kel', 20)->nullable();
             $table->integer('urut')->nullable();
             $table->string('password')->nullable();
+            $table->string('unit', 50)->nullable();
+            $table->string('akses', 30)->nullable();
         });
 
         Schema::create('mst_thn_aka', function (Blueprint $table) {

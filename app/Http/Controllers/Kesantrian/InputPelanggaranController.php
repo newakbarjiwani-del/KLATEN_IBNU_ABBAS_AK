@@ -23,10 +23,10 @@ class InputPelanggaranController extends Controller
     {
         try {
             $years = TahunAkademik::query()->orderByDesc('urut')->get();
-            $unit = trim((string) auth()->user()?->unit);
+            $unit = ReferensiPelanggaran::canonicalUnit((string) auth()->user()?->unit);
             $references = ReferensiPelanggaran::query()->orderBy('urut');
 
-            if (in_array($unit, ReferensiPelanggaran::UNITS, true)) {
+            if ($unit !== null) {
                 $references->where('unit', $unit);
             }
 

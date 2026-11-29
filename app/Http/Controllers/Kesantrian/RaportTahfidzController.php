@@ -49,10 +49,10 @@ class RaportTahfidzController extends Controller
             $classes = Santri::daftarKelas();
             $groups = Santri::daftarKelompok();
 
-            $selectedYear = trim((string) $request->query('thn_aka', ''));
-            $selectedClass = trim((string) $request->query('kelas', ''));
-            $selectedGroup = trim((string) $request->query('kelompok', ''));
-            $search = trim((string) $request->query('q', ''));
+            $selectedYear = TahunAkademik::dikenal((string) $request->query('thn_aka', ''));
+            $selectedClass = Santri::teksTerdaftar('DESC02', (string) $request->query('kelas', ''));
+            $selectedGroup = Santri::teksTerdaftar('DESC03', (string) $request->query('kelompok', ''));
+            $search = mb_substr(trim((string) $request->query('q', '')), 0, 70);
             $columnGroups = [
                 'NOCUST' => ['sql' => 'r.NOCUST', 'label' => 'NIS'],
                 'NMCUST' => ['sql' => 'c.NMCUST', 'label' => 'Nama siswa'],
@@ -220,10 +220,10 @@ class RaportTahfidzController extends Controller
 
     private function filteredRaport(Request $request): Builder
     {
-        $selectedYear = trim((string) $request->query('thn_aka', ''));
-        $selectedClass = trim((string) $request->query('kelas', ''));
-        $selectedGroup = trim((string) $request->query('kelompok', ''));
-        $search = trim((string) $request->query('q', ''));
+        $selectedYear = TahunAkademik::dikenal((string) $request->query('thn_aka', ''));
+        $selectedClass = Santri::teksTerdaftar('DESC02', (string) $request->query('kelas', ''));
+        $selectedGroup = Santri::teksTerdaftar('DESC03', (string) $request->query('kelompok', ''));
+        $search = mb_substr(trim((string) $request->query('q', '')), 0, 70);
 
         $query = DB::table('akademik_rapot_tahfidzh as r')
             ->leftJoin('scctcust as c', 'c.NOCUST', '=', 'r.NOCUST')

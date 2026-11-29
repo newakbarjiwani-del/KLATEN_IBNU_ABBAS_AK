@@ -186,6 +186,36 @@ class Santri extends Model
             ->implode(' · ');
     }
 
+    public static function teksTerdaftar(string $kolom, string $nilai): string
+    {
+        $nilai = trim($nilai);
+        $batas = [
+            'DESC02' => 50,
+            'DESC03' => 50,
+        ];
+
+        if ($nilai === '' || ! isset($batas[$kolom]) || mb_strlen($nilai) > $batas[$kolom]) {
+            return '';
+        }
+
+        return static::query()->where($kolom, $nilai)->exists() ? $nilai : '';
+    }
+
+    public static function kunciKelasDikenal(string $kunci): string
+    {
+        $kunci = trim($kunci);
+
+        if (static::pecahKunciKelas($kunci) === null) {
+            return '';
+        }
+
+        $ada = static::daftarUnitKelas()->contains(
+            fn (array $baris): bool => $baris['kunci'] === $kunci,
+        );
+
+        return $ada ? $kunci : '';
+    }
+
     /**
      * @return array{unit: string, kelas: string, kelompok: string}|null
      */
