@@ -9,8 +9,9 @@
         body { margin: 0; color: #111; font-family: "Times New Roman", Times, serif; background: #d9d9d9; }
         .alat { position: sticky; top: 0; z-index: 5; display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; background: #102433; }
         .alat button { height: 34px; padding: 0 14px; border: 0; border-radius: 2px; background: #0875ab; color: #fff; font-family: "Segoe UI", sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; }
-        .lembar { position: relative; width: 210mm; min-height: 297mm; margin: 12px auto; padding: 10mm 16mm 20mm; background: #fff; overflow: hidden; }
-        .air { position: absolute; inset: -34% -12%; z-index: 0; display: flex; flex-direction: column; justify-content: space-evenly; transform: rotate(-32deg); pointer-events: none; }
+        .lembar { position: relative; width: 210mm; min-height: 297mm; margin: 12px auto; padding: 10mm 16mm 20mm; background: #fff; overflow: visible; }
+        .latar { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+        .air { position: absolute; inset: -42% -24%; display: flex; flex-direction: column; justify-content: space-evenly; transform: rotate(-32deg); }
         .air span { color: rgba(126, 186, 220, 0.42); font-family: "Segoe UI", Tahoma, sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 0.2em; white-space: nowrap; }
         .cap-tengah { position: absolute; z-index: 0; left: 50%; top: 46%; width: 340px; transform: translate(-50%, -50%); opacity: 0.08; pointer-events: none; }
         .isi { position: relative; z-index: 1; }
@@ -42,7 +43,7 @@
         .ttd-wali { display: block; height: 46px; margin: 4px auto 2px; }
         .ttd .garis { width: 210px; margin: 0 auto; border-top: 1px solid #222; }
         .ttd .nama-ttd { margin-top: 4px; font-weight: 700; }
-        .stempel { display: block; width: 252px; height: auto; margin: 6px auto 0; }
+        .stempel { display: block; width: 320px; max-width: 100%; height: auto; margin: 0 auto; }
         .mengetahui { margin-top: 16px; text-align: center; font-size: 15px; }
         .mengetahui .jabatan, .mengetahui .nama-ttd { font-weight: 700; }
         .kaki { position: absolute; z-index: 1; right: 16mm; bottom: 9mm; left: 16mm; }
@@ -65,7 +66,7 @@
         $nama = trim((string) $row->NMCUST);
         $nis = trim((string) $row->NOCUST);
         $kelas = trim((string) ($row->kelas ?? ''));
-        $kamar = trim((string) ($row->kelompok ?? ''));
+        $kamar = trim((string) ($row->kamar ?? ''));
         $semester = $periode['semester'];
         $tahun = $periode['tahun'];
         $kaki = collect([$nama, $nis, $kelas, $kamar, $semester, $tahun])->filter(fn (string $nilai): bool => $nilai !== '')->implode(' / ');
@@ -132,19 +133,22 @@
                     <img class="ttd-wali" src="{{ $tandaTangan }}" alt="">
                 @else
                     <div class="ruang"></div>
+                    <div class="garis"></div>
                 @endif
-                <div class="nama-ttd">Syahidati Nur Shofi, S.Ag</div>
+                @if ($namaWali !== '')
+                    <div class="nama-ttd">{{ $namaWali }}</div>
+                @endif
             </div>
         </div>
-        @if ($stempel !== '')
-            <img class="stempel" src="{{ $stempel }}" alt="Mengetahui, Kepala Kesantrian Putri">
-        @else
-            <div class="mengetahui">
+        <div class="mengetahui">
+            @if ($stempel !== '')
+                <img class="stempel" src="{{ $stempel }}" alt="Mengetahui, Kepala Kesantrian Putri">
+            @else
                 <div>Mengetahui,</div>
                 <div class="jabatan">Kepala Kesantrian Putri</div>
                 <div class="nama-ttd">Dr. Hj. Elly Damaiwati, S.S., M.Pd</div>
-            </div>
-        @endif
+            @endif
+        </div>
         </div>
         @include('kesantrian.partials.raport-cetak-kaki', ['kaki' => $kaki, 'nomor' => 2])
     </section>

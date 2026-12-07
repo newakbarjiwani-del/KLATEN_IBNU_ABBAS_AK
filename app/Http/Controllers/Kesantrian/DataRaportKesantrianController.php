@@ -9,14 +9,20 @@ use App\Models\KategoriRaportKesantrian;
 use App\Models\NilaiRaportKesantrian;
 use App\Models\RaportKesantrian;
 use App\Models\ReferensiPelanggaran;
+use App\Models\SiswaAtribut;
+use App\Models\SiswaAtributNilai;
 use App\Models\TahunAkademik;
+use App\Models\TtdWaliKamar;
+use App\Services\RaportKesantrianCetakBuilder;
 use App\Services\SpreadsheetFile;
 use App\Tables\ColumnGroup;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,6 +30,8 @@ use Throwable;
 
 class DataRaportKesantrianController extends Controller
 {
+    public function __construct(private RaportKesantrianCetakBuilder $cetakBuilder) {}
+
     public function index(Request $request): View
     {
         $unit = UnitRaport::dipilih($request->query('unit'));
@@ -47,6 +55,7 @@ class DataRaportKesantrianController extends Controller
             ->paginate(25)
             ->withQueryString();
         $this->lampirkanNilai($records->getCollection());
+        $this->lampirkanDataTambahan($records->getCollection());
 
         return view('kesantrian.data-raport-kesantrian', [
             'account' => auth()->user(),
@@ -64,6 +73,10 @@ class DataRaportKesantrianController extends Controller
             'units' => ReferensiPelanggaran::UNITS,
             'selectedUnit' => $unit,
             'lockedUnit' => UnitRaport::terkunci(),
+            'tandaTanganWali' => Schema::hasTable('ttd_wali_kamar')
+                ? TtdWaliKamar::query()->orderBy('nama')->get()
+                : collect(),
+            'waliHujroh' => $this->daftarWaliHujroh(),
         ]);
     }
 
@@ -80,7 +93,8 @@ class DataRaportKesantrianController extends Controller
 
         $records = $this->filtered($request, $unit)->orderBy('r.urut', 'desc')->get();
         $this->lampirkanNilai($records);
-        $header = ['No', 'Tahun akademik', 'NIS', 'Nama', 'Kelompok', 'Tanggal'];
+        $this->lampirkanDataTambahan($records);
+        $header = ['No', 'Tahun akademik', 'NIS', 'Kamar', 'Hujroh', 'Wali Hujroh', 'Nama', 'Kelompok', 'Tanggal'];
         foreach ($items as $item) {
             $header[] = $item->nama;
         }
@@ -92,6 +106,9 @@ class DataRaportKesantrianController extends Controller
                 $index + 1,
                 (string) $row->periode,
                 trim((string) $row->NOCUST),
+                (string) ($row->kamar ?? ''),
+                (string) ($row->hujroh ?? ''),
+                (string) ($row->wali_hujroh ?? ''),
                 trim((string) $row->NMCUST),
                 trim((string) $row->kelompok),
                 (string) $row->tgl,
@@ -108,6 +125,48 @@ class DataRaportKesantrianController extends Controller
 
     public function cetak(Request $request, int $urut): Response
     {
+        return $this->unduhHtml($request, $urut, RaportKesantrianCetakBuilder::VERSI_V1);
+    }
+
+    public function cetakV2(Request $request, int $urut): Response
+    {
+        return $this->unduhHtml($request, $urut, RaportKesantrianCetakBuilder::VERSI_V2);
+    }
+
+    public function cetakData(Request $request, int $urut): JsonResponse
+    {
+        $versi = $request->query('versi') === RaportKesantrianCetakBuilder::VERSI_V2
+            ? RaportKesantrianCetakBuilder::VERSI_V2
+            : RaportKesantrianCetakBuilder::VERSI_V1;
+        [$row, $kategori] = $this->siapkanCetak($request, $urut);
+
+        return response()->json([
+            'sukses' => true,
+            'data' => $this->cetakBuilder->buat($row, $kategori, $versi),
+        ]);
+    }
+
+    private function unduhHtml(Request $request, int $urut, string $versi): Response
+    {
+        [$row, $kategori] = $this->siapkanCetak($request, $urut);
+        $data = $this->cetakBuilder->dataView($row, $kategori, $versi);
+        $view = $versi === RaportKesantrianCetakBuilder::VERSI_V2
+            ? 'kesantrian.raport-kesantrian-cetak-tripoli'
+            : 'kesantrian.raport-kesantrian-cetak';
+        $html = view($view, $data)->render();
+
+        return response($html, 200, [
+            'Content-Type' => 'text/html; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$data['berkas'].'"',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    /**
+     * @return array{0: object, 1: Collection<int, KategoriRaportKesantrian>}
+     */
+    private function siapkanCetak(Request $request, int $urut): array
+    {
         $unit = UnitRaport::dipilih($request->query('unit'));
         $row = $this->filtered($request, $unit)
             ->addSelect(['s.DESC02 as kelas'])
@@ -118,26 +177,11 @@ class DataRaportKesantrianController extends Controller
         $kategori = KategoriRaportKesantrian::untuk($unit)
             ->filter(fn (KategoriRaportKesantrian $kelompok): bool => $kelompok->items->isNotEmpty())
             ->values();
-        $this->lampirkanNilai(collect([$row]));
-        $periode = $this->pecahPeriode((string) $row->periode);
-        $berkas = 'laporan-akhlak-'.preg_replace('/[^\p{L}\p{N}_-]+/u', '', trim((string) $row->NOCUST)).'.html';
+        $barisCetak = collect([$row]);
+        $this->lampirkanNilai($barisCetak);
+        $this->lampirkanDataTambahan($barisCetak);
 
-        $html = view('kesantrian.raport-kesantrian-cetak', [
-            'row' => $row,
-            'halamanPertama' => $kategori->take(3),
-            'halamanKedua' => $kategori->slice(3)->values(),
-            'periode' => $periode,
-            'tanggalTtd' => $this->tanggalIndonesia($row->tgl),
-            'logo' => $this->gambar('kesantrian-putri.png'),
-            'kop' => $this->gambar('raport-kesantrian-kop.png'),
-            'stempel' => $this->gambar('raport-kesantrian-stempel.png'),
-            'tandaTangan' => $this->gambar('raport-kesantrian-ttd.png'),
-        ])->render();
-
-        return response($html, 200, [
-            'Content-Type' => 'text/html; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="'.$berkas.'"',
-        ]);
+        return [$row, $kategori];
     }
 
     private function filtered(Request $request, string $unit): Builder
@@ -161,6 +205,7 @@ class DataRaportKesantrianController extends Controller
                 'r.periode',
                 'r.Catatan',
                 's.NMCUST',
+                's.CUSTID',
                 's.DESC03 as kelompok',
             ])
             ->when($selectedPeriode !== '', fn (Builder $query) => $query->where('r.periode', $selectedPeriode))
@@ -217,26 +262,6 @@ class DataRaportKesantrianController extends Controller
         }
     }
 
-    /**
-     * @return array{tahun: string, semester: string}
-     */
-    private function pecahPeriode(string $periode): array
-    {
-        $periode = trim($periode);
-
-        if (preg_match('/^(\d{4})\s*\/\s*(\d{4})\s*[-–]\s*(.+)$/u', $periode, $cocok) === 1) {
-            return [
-                'tahun' => $cocok[1].'-'.$cocok[2],
-                'semester' => mb_convert_case(mb_strtolower(trim($cocok[3])), MB_CASE_TITLE, 'UTF-8'),
-            ];
-        }
-
-        return [
-            'tahun' => $periode,
-            'semester' => '',
-        ];
-    }
-
     private function tanggal(string $nilai): string
     {
         $nilai = trim($nilai);
@@ -250,46 +275,30 @@ class DataRaportKesantrianController extends Controller
         return $parsed === false ? '' : $parsed->format('Y-m-d');
     }
 
-    private function tanggalIndonesia(mixed $value): string
+    /**
+     * @return Collection<int, string>
+     */
+    private function daftarWaliHujroh(): Collection
     {
-        if (! filled($value)) {
-            return '';
+        if (! Schema::hasTable('siswa_atribut') || ! Schema::hasTable('siswa_atribut_nilai')) {
+            return collect();
         }
 
-        $tanggal = Carbon::parse($value);
-        $bulan = [
-            1 => 'Januari',
-            2 => 'Februari',
-            3 => 'Maret',
-            4 => 'April',
-            5 => 'Mei',
-            6 => 'Juni',
-            7 => 'Juli',
-            8 => 'Agustus',
-            9 => 'September',
-            10 => 'Oktober',
-            11 => 'November',
-            12 => 'Desember',
-        ];
+        $atributId = SiswaAtribut::query()->where('nama', 'Wali Hujroh')->value('id');
 
-        return $tanggal->day.' '.$bulan[$tanggal->month].' '.$tanggal->year;
-    }
-
-    private function gambar(string $berkas): string
-    {
-        $path = public_path($berkas);
-
-        if (! is_file($path)) {
-            return '';
+        if ($atributId === null) {
+            return collect();
         }
 
-        $isi = file_get_contents($path);
-
-        if ($isi === false) {
-            return '';
-        }
-
-        return 'data:image/png;base64,'.base64_encode($isi);
+        return SiswaAtributNilai::query()
+            ->where('atribut_id', $atributId)
+            ->where('nilai', '!=', '')
+            ->orderBy('nilai')
+            ->pluck('nilai')
+            ->map(fn (mixed $nama): string => trim((string) $nama))
+            ->filter(fn (string $nama): bool => $nama !== '')
+            ->unique()
+            ->values();
     }
 
     private function lampirkanNilai(mixed $rows): void
@@ -306,6 +315,54 @@ class DataRaportKesantrianController extends Controller
 
         foreach ($rows as $row) {
             $row->nilai = $nilai[$row->urut] ?? [];
+        }
+    }
+
+    /**
+     * @param  iterable<int, object>  $rows
+     */
+    private function lampirkanDataTambahan(iterable $rows): void
+    {
+        $baris = collect($rows);
+        $kolom = [
+            'Kamar' => 'kamar',
+            'Hujroh' => 'hujroh',
+            'Wali Hujroh' => 'wali_hujroh',
+        ];
+
+        foreach ($baris as $row) {
+            foreach ($kolom as $nama) {
+                $row->{$nama} = '';
+            }
+        }
+
+        if ($baris->isEmpty() || ! Schema::hasTable('siswa_atribut') || ! Schema::hasTable('siswa_atribut_nilai')) {
+            return;
+        }
+
+        $atribut = SiswaAtribut::query()
+            ->whereIn('nama', array_keys($kolom))
+            ->get()
+            ->reject(fn (SiswaAtribut $item): bool => $item->berupaBerkas())
+            ->keyBy('nama');
+
+        if ($atribut->isEmpty()) {
+            return;
+        }
+
+        $nilai = SiswaAtributNilai::query()
+            ->whereIn('CUSTID', $baris->pluck('CUSTID')->filter()->unique()->all())
+            ->whereIn('atribut_id', $atribut->pluck('id'))
+            ->get()
+            ->groupBy(fn (SiswaAtributNilai $item): string => $item->CUSTID.'-'.$item->atribut_id);
+
+        foreach ($baris as $row) {
+            foreach ($kolom as $nama => $kolomBaris) {
+                $id = $atribut->get($nama)?->id;
+                $row->{$kolomBaris} = $id === null
+                    ? ''
+                    : (string) ($nilai->get($row->CUSTID.'-'.$id)?->first()?->nilai ?? '');
+            }
         }
     }
 }

@@ -185,6 +185,32 @@ class AkademikRaportTest extends TestCase
         ]);
     }
 
+    public function test_a_file_rejected_by_the_raport_server_as_too_large_is_skipped_with_a_clear_reason(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'http://101.50.2.56/Klaten_IbnuAbbas/uploadrapot/uploads/*' => Http::response('', 404),
+            'http://101.50.2.56/Klaten_IbnuAbbas/uploadrapot/index.php' => Http::response('Request Entity Too Large', 413),
+        ]);
+        $this->seedMasters();
+
+        $this->actingAs($this->admin())
+            ->from(route('akademik.menu', 'upload-raport'))
+            ->post('/akademik/upload-raport', [
+                'thn_aka' => '2024/2025 - GANJIL',
+                'ujian' => 'MID',
+                'berkas' => [
+                    UploadedFile::fake()->create('1301154344_type2.pdf', 20, 'application/pdf'),
+                ],
+            ])
+            ->assertRedirect(route('akademik.menu', 'upload-raport'))
+            ->assertSessionHasErrors([
+                'berkas' => '1301154344_type2.pdf: Berkas terlalu besar. Server raport hanya menerima berkas di bawah 1 MB.',
+            ]);
+
+        $this->assertSame(0, RaportAkademik::query()->count());
+    }
+
     public function test_preview_groups_files_by_student_name(): void
     {
         $this->seedMasters();

@@ -3337,3 +3337,227 @@ form.butir-add button {
         width: 100%;
     }
 }
+
+.siswa-petunjuk {
+    margin: 0;
+    padding: 12px 20px 20px;
+    color: var(--ink-soft);
+    font-size: 13px;
+}
+
+.siswa-jenis {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 16px 20px 20px;
+    list-style: none;
+}
+
+.siswa-jenis li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 10px;
+    background: var(--paper-deep);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.siswa-jenis strong {
+    font-size: 13.5px;
+}
+
+.siswa-jenis span,
+.siswa-isi-card header span {
+    padding: 2px 6px;
+    border-radius: var(--radius);
+    background: var(--brand-soft);
+    color: var(--brand);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.siswa-jenis form {
+    margin: 0;
+}
+
+.siswa-sheet {
+    --siswa-nis: 9.5rem;
+    --siswa-stick: var(--card);
+}
+
+.siswa-sheet .data-table .col-nis {
+    width: var(--siswa-nis);
+    min-width: var(--siswa-nis);
+    max-width: var(--siswa-nis);
+}
+
+.siswa-sheet .data-table th.col-nis,
+.siswa-sheet .data-table td.col-nis,
+.siswa-sheet .data-table th.col-name,
+.siswa-sheet .data-table td.col-name {
+    position: sticky;
+    z-index: 3;
+    background-color: var(--siswa-stick);
+    background-clip: border-box;
+    box-shadow: 2px 0 0 var(--siswa-stick);
+}
+
+.siswa-sheet .data-table th.col-nis,
+.siswa-sheet .data-table td.col-nis {
+    left: 0;
+}
+
+.siswa-sheet .data-table th.col-name,
+.siswa-sheet .data-table td.col-name {
+    left: var(--siswa-nis);
+}
+
+.siswa-sheet .data-table thead th.col-nis,
+.siswa-sheet .data-table thead th.col-name {
+    z-index: 6;
+    --siswa-stick: var(--paper-deep);
+    background-color: var(--paper-deep);
+}
+
+.siswa-sheet .data-table tbody tr:nth-child(even):not(.row-group) td.col-nis,
+.siswa-sheet .data-table tbody tr:nth-child(even):not(.row-group) td.col-name {
+    --siswa-stick: color-mix(in srgb, var(--paper-deep) 55%, var(--card));
+    background-color: var(--siswa-stick);
+}
+
+.siswa-sheet .data-table tbody tr:hover:not(.row-group) td.col-nis,
+.siswa-sheet .data-table tbody tr:hover:not(.row-group) td.col-name {
+    --siswa-stick: color-mix(in srgb, var(--brand) 8%, var(--card));
+    background-color: var(--siswa-stick);
+}
+
+.siswa-sheet td.col-desc {
+    white-space: normal;
+    min-width: 160px;
+    max-width: 240px;
+}
+
+.siswa-status {
+    display: inline-flex;
+    align-items: center;
+    min-height: 22px;
+    padding: 0 8px;
+    border-radius: var(--radius-full);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.siswa-status.is-aktif {
+    background: var(--success-bg);
+    color: var(--success);
+}
+
+.siswa-status.is-nonaktif {
+    background: var(--danger-bg);
+    color: var(--danger);
+}
+
+.siswa-berkas {
+    width: 36px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: var(--radius);
+    display: block;
+}
+
+.siswa-berkas.is-besar {
+    width: 90px;
+    height: 120px;
+}
+
+.siswa-berkas-link {
+    font-weight: 650;
+    color: var(--brand);
+}
+
+.siswa-kosong {
+    color: var(--ink-muted);
+}
+
+.siswa-ringkas,
+.siswa-info,
+.siswa-isi {
+    display: grid;
+    gap: 12px;
+    padding: 16px 20px 20px;
+}
+
+.siswa-ringkas {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.siswa-ringkas div,
+.siswa-info div {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.siswa-ringkas span,
+.siswa-info dt {
+    color: var(--ink-soft);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.siswa-ringkas strong,
+.siswa-info dd {
+    margin: 0;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.siswa-info {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.siswa-info .is-lebar {
+    grid-column: 1 / -1;
+}
+
+.siswa-isi {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.siswa-isi-card {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    padding: 14px;
+    background: var(--paper-deep);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+}
+
+.siswa-isi-card header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.siswa-isi-card header strong {
+    margin-right: auto;
+}
+
+.siswa-isi-card input {
+    width: 100%;
+}
+
+.siswa-simpan {
+    padding: 0 20px 20px;
+}
+

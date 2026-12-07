@@ -3,6 +3,7 @@
 .env
 .env.backup
 .env.production
+/Klaten_IbnuAbbas/config.php
 .phpactor.json
 .phpunit.result.cache
 /.codex

@@ -5,6 +5,8 @@ namespace App\Http\Requests\Kesantrian;
 use App\Models\ReferensiPelanggaran;
 use App\Models\Santri;
 use App\Models\TahunAkademik;
+use App\Services\KlatenApi;
+use App\Services\KlatenApiException;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -18,9 +20,13 @@ class StoreInputPelanggaranRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $note = $this->input('keterangan');
+        $teks = trim((string) $this->input('nocust'));
+        $nis = KlatenApi::aktif()
+            ? $this->nisLewatApi($teks)
+            : (Santri::nisDariTeks($teks) ?? $teks);
 
         $this->merge([
-            'nocust' => Santri::nisDariTeks(trim((string) $this->input('nocust'))) ?? trim((string) $this->input('nocust')),
+            'nocust' => $nis,
             'keterangan' => is_string($note) ? trim($note) : $note,
         ]);
     }
@@ -35,7 +41,7 @@ class StoreInputPelanggaranRequest extends FormRequest
             'thn_aka' => ['required', 'string', 'max:30'],
             'tgl_kejadian' => ['required', 'date'],
             'nocust' => ['required', 'string', 'max:70'],
-            'id_langgar' => ['required', 'integer'],
+            'id_langgar' => ['exclude_if:jenis,remisi', 'required', 'integer'],
             'skor' => ['exclude_if:jenis,pelanggaran', 'required', 'integer', 'between:0,32767'],
             'keterangan' => ['nullable', 'string', 'max:1000'],
         ];
@@ -65,9 +71,14 @@ class StoreInputPelanggaranRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
+            if (KlatenApi::aktif()) {
+                return;
+            }
+
             $tahun = $this->input('thn_aka');
             $nis = $this->input('nocust');
             $id = $this->input('id_langgar');
+            $jenis = $this->input('jenis');
 
             if (is_string($tahun) && $tahun !== '' && ! TahunAkademik::query()->where('thn_aka', $tahun)->exists()) {
                 $validator->errors()->add('thn_aka', 'Tahun akademik tidak ada di master.');
@@ -77,10 +88,44 @@ class StoreInputPelanggaranRequest extends FormRequest
                 $validator->errors()->add('nocust', 'Siswa tidak ditemukan. Ketik NIS atau nama, lalu pilih dari daftar.');
             }
 
-            if (is_numeric($id) && ! ReferensiPelanggaran::query()->whereKey((int) $id)->exists()) {
+            if ($jenis === 'pelanggaran' && is_numeric($id) && ! ReferensiPelanggaran::query()->whereKey((int) $id)->exists()) {
                 $validator->errors()->add('id_langgar', 'Pelanggaran tidak ada di master.');
             }
         });
+    }
+
+    private function nisLewatApi(string $teks): string
+    {
+        if ($teks === '') {
+            return $teks;
+        }
+
+        try {
+            $hasil = app(KlatenApi::class)->get('kesantrian/santri', ['q' => mb_substr($teks, 0, 70)]);
+        } catch (KlatenApiException) {
+            return $teks;
+        }
+
+        $baris = is_array($hasil['data'] ?? null) ? $hasil['data'] : [];
+        $nama = [];
+
+        foreach ($baris as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            if (trim((string) ($item['NOCUST'] ?? '')) === $teks) {
+                return $teks;
+            }
+
+            if (trim((string) ($item['NMCUST'] ?? '')) === $teks) {
+                $nama[] = trim((string) $item['NOCUST']);
+            }
+        }
+
+        $nama = array_values(array_unique($nama));
+
+        return count($nama) === 1 ? $nama[0] : $teks;
     }
 
     public function note(): ?string

@@ -38,7 +38,7 @@
             <label class="is-wide">
                 Berkas PDF
                 <input type="file" name="berkas[]" accept="application/pdf,.pdf" multiple required data-berkas-raport data-pratinjau="{{ route('akademik.upload-raport.preview') }}" style="padding-top: 8px;">
-                <small class="field-note">Nama berkas NIS_jenis.pdf. Contoh Mid: 1301154344_type1.pdf dan 1301154344_type2.pdf. Satu siswa boleh punya lebih dari satu berkas. Paling banyak 20 berkas, masing-masing 10 MB.</small>
+                <small class="field-note">Nama berkas NIS_jenis.pdf. Contoh Mid: 1301154344_type1.pdf dan 1301154344_type2.pdf. Satu siswa boleh punya lebih dari satu berkas. Paling banyak 20 berkas, masing-masing di bawah 1 MB.</small>
             </label>
             <div class="is-wide raport-pratinjau" id="pratinjau-raport" hidden>
                 <h3>Pratinjau siswa</h3>

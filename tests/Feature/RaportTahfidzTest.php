@@ -93,7 +93,7 @@ class RaportTahfidzTest extends TestCase
         $this->actingAs($admin)
             ->get('/kesantrian/upload-raport')
             ->assertOk()
-            ->assertSee('Hanya berkas PDF. Ukuran paling besar 10 MB.');
+            ->assertSee('Hanya berkas PDF. Ukuran paling besar 1 MB.');
 
         $this->actingAs($admin)
             ->get('/kesantrian/data-raport?kelompok=A&thn_aka='.urlencode('2024/2025 - GANJIL'))

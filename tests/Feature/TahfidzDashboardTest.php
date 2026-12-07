@@ -148,7 +148,7 @@ class TahfidzDashboardTest extends TestCase
             ->assertSee('Data Tahfidz')
             ->assertSee('Upload Tahfidz')
             ->assertSee('Laporan Capaian')
-            ->assertSee('Setoran (OLD)')
+            ->assertDontSee('Setoran (OLD)')
             ->assertSee('noindex, nofollow', false);
 
         $this->actingAs($admin)
@@ -193,10 +193,7 @@ class TahfidzDashboardTest extends TestCase
 
         $this->actingAs($admin)
             ->get('/tahfidz/setoran-lama')
-            ->assertOk()
-            ->assertSee('Surat')
-            ->assertSee('2018/2019 - GANJIL')
-            ->assertSee('Budi');
+            ->assertNotFound();
 
         $this->actingAs($admin)
             ->get('/tahfidz/tidak-ada')

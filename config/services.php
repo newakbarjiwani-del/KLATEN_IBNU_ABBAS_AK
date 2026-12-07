@@ -41,4 +41,8 @@ return [
         'tahfidz_path' => env('RAPORT_TAHFIDZ_PATH', '/Klaten_IbnuAbbas/uploadrapottahfidzh'),
     ],
 
+    'klaten_api' => [
+        'url' => env('PORTAL_API_URL', 'http://127.0.0.1:8099'),
+    ],
+
 ];

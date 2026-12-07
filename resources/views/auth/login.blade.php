@@ -13,6 +13,7 @@
                 <li><span>01</span> Tahfidz</li>
                 <li><span>02</span> Kesantrian</li>
                 <li><span>03</span> Raport Akademik</li>
+                <li><span>04</span> Tata Usaha</li>
             </ul>
         </div>
 

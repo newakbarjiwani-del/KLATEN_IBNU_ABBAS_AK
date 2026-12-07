@@ -22,11 +22,6 @@ class TahfidzMenu
                     'summary' => 'Unggah murojaah dan setoran dalam satu berkas, lalu simpan ke bulan yang dipilih.',
                 ],
                 [
-                    'slug' => 'setoran-lama',
-                    'label' => 'Setoran (OLD)',
-                    'summary' => 'Arsip setoran lama, termasuk surat, ayat, dan tahun akademik.',
-                ],
-                [
                     'slug' => 'laporan-capaian',
                     'label' => 'Laporan Capaian',
                     'summary' => 'Lihat capaian satu bulan atau beberapa bulan sekaligus, lalu cetak PDF.',

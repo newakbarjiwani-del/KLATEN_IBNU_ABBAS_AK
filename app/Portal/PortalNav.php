@@ -6,6 +6,7 @@ use App\Akademik\AkademikMenu;
 use App\Kesantrian\KesantrianMenu;
 use App\Models\CyberKey;
 use App\Tahfidz\TahfidzMenu;
+use App\TataUsaha\TataUsahaMenu;
 
 class PortalNav
 {
@@ -22,6 +23,7 @@ class PortalNav
                 'admkes' => KesantrianMenu::groups(),
                 'admtah' => TahfidzMenu::groups(),
                 'admaka' => AkademikMenu::groups(),
+                'admtu' => TataUsahaMenu::groups(),
                 default => [],
             };
 
@@ -31,12 +33,14 @@ class PortalNav
                     'admkes' => 'kesantrian.menu',
                     'admtah' => 'tahfidz.menu',
                     'admaka' => 'akademik.menu',
+                    'admtu' => 'tatausaha.menu',
                     default => 'portal.home',
                 },
                 'match' => match ($access['kel']) {
                     'admkes' => 'kesantrian.*',
                     'admtah' => 'tahfidz.*',
                     'admaka' => 'akademik.*',
+                    'admtu' => 'tatausaha.*',
                     default => 'portal.home',
                 },
                 'groups' => $groups,

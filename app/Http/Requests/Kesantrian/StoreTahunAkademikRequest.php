@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Kesantrian;
 
 use App\Models\TahunAkademik;
+use App\Services\KlatenApi;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -64,6 +65,10 @@ class StoreTahunAkademikRequest extends FormRequest
             if (strlen($label) > 18) {
                 $validator->errors()->add('tahun', 'Tahun akademik melebihi 18 karakter.');
 
+                return;
+            }
+
+            if (KlatenApi::aktif()) {
                 return;
             }
 

@@ -10,6 +10,8 @@ use App\Models\NilaiRaportKesantrian;
 use App\Models\RaportKesantrian;
 use App\Models\ReferensiPelanggaran;
 use App\Models\Santri;
+use App\Models\SiswaAtribut;
+use App\Models\SiswaAtributNilai;
 use App\Models\TahunAkademik;
 use App\Services\RaportKesantrianSpreadsheetService;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +24,15 @@ use Throwable;
 
 class InputRaportKesantrianController extends Controller
 {
+    /**
+     * @var array<string, string>
+     */
+    private const DATA_TAMBAHAN = [
+        'kamar' => 'Kamar',
+        'hujroh' => 'Hujroh',
+        'wali_hujroh' => 'Wali Hujroh',
+    ];
+
     public function __construct(
         protected RaportKesantrianSpreadsheetService $spreadsheetService
     ) {}
@@ -140,6 +151,7 @@ class InputRaportKesantrianController extends Controller
         }
 
         $allowed = array_fill_keys(array_column($items, 'id'), true);
+        $tambahan = $this->siapkanDataTambahan($rows);
         $periode = TahunAkademik::dikenal(trim((string) $request->input('periode')));
 
         if ($periode === '') {
@@ -191,6 +203,7 @@ class InputRaportKesantrianController extends Controller
                     );
                 }
 
+                $this->isiDataTambahan($santri, $row, $tambahan);
                 $savedCount++;
             }
 
@@ -237,6 +250,86 @@ class InputRaportKesantrianController extends Controller
         $this->spreadsheetService->generateXlsxTemplate($tmpFile, $items);
 
         return response()->download($tmpFile, 'template_import_raport_kesantrian.xlsx')->deleteFileAfterSend(true);
+    }
+
+    /**
+     * @param  array<int, mixed>  $rows
+     * @return array<string, SiswaAtribut>
+     */
+    private function siapkanDataTambahan(array $rows): array
+    {
+        $siap = [];
+
+        foreach (self::DATA_TAMBAHAN as $kunci => $nama) {
+            $ada = false;
+
+            foreach ($rows as $row) {
+                if (is_array($row) && array_key_exists($kunci, $row)) {
+                    $ada = true;
+                    break;
+                }
+            }
+
+            if (! $ada) {
+                continue;
+            }
+
+            $atribut = SiswaAtribut::query()->where('nama', $nama)->first();
+
+            if ($atribut !== null && $atribut->berupaBerkas()) {
+                continue;
+            }
+
+            if ($atribut === null) {
+                $atribut = SiswaAtribut::query()->create([
+                    'nama' => $nama,
+                    'jenis' => 'teks',
+                    'urut' => ((int) SiswaAtribut::query()->max('urut')) + 1,
+                ]);
+            }
+
+            $siap[$kunci] = $atribut;
+        }
+
+        return $siap;
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @param  array<string, SiswaAtribut>  $tambahan
+     */
+    private function isiDataTambahan(Santri $santri, array $row, array $tambahan): void
+    {
+        foreach ($tambahan as $kunci => $atribut) {
+            if (! array_key_exists($kunci, $row)) {
+                continue;
+            }
+
+            $teks = mb_substr(trim((string) $row[$kunci]), 0, 100);
+            $tersimpan = SiswaAtributNilai::query()
+                ->where('CUSTID', $santri->CUSTID)
+                ->where('atribut_id', $atribut->id)
+                ->first();
+
+            if ($teks === '') {
+                $tersimpan?->delete();
+
+                continue;
+            }
+
+            if ($tersimpan === null) {
+                SiswaAtributNilai::query()->create([
+                    'CUSTID' => $santri->CUSTID,
+                    'atribut_id' => $atribut->id,
+                    'nilai' => $teks,
+                ]);
+
+                continue;
+            }
+
+            $tersimpan->nilai = $teks;
+            $tersimpan->save();
+        }
     }
 
     /**

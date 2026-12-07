@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\CyberKey;
+use App\Services\KlatenApi;
+use App\Services\KlatenApiException;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -44,8 +46,14 @@ class LoginRequest extends FormRequest
         ];
     }
 
-    public function authenticate(): void
+    public function authenticate(KlatenApi $api): void
     {
+        if ((string) config('services.klaten_api.url') !== '') {
+            $this->masukLewatApi($api);
+
+            return;
+        }
+
         $this->ensureIsNotRateLimited();
 
         try {
@@ -95,6 +103,73 @@ class LoginRequest extends FormRequest
 
         Auth::login($account);
 
+        RateLimiter::clear($this->throttleKey());
+    }
+
+    private function masukLewatApi(KlatenApi $api): void
+    {
+        $this->ensureIsNotRateLimited();
+
+        try {
+            $hasil = $api->masuk((string) $this->string('users'), (string) $this->string('password'));
+        } catch (KlatenApiException $exception) {
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'users' => $exception->getMessage(),
+            ]);
+        }
+
+        $akses = is_array($hasil['akses'] ?? null) ? $hasil['akses'] : [];
+        $ids = [];
+        $kel = '';
+
+        foreach ($akses as $item) {
+            if (! is_array($item) || ! isset($item['id'])) {
+                continue;
+            }
+
+            $ids[] = (int) $item['id'];
+
+            if ($kel === '' && is_string($item['kel'] ?? null)) {
+                $kel = $item['kel'];
+            }
+        }
+
+        if (count($ids) !== 1) {
+            $kel = '';
+        }
+
+        $akun = new CyberKey;
+        $akun->forceFill([
+            'users' => (string) ($hasil['users'] ?? ''),
+            'ket' => (string) ($hasil['nama'] ?? ''),
+            'kel' => $kel,
+            'unit' => (string) ($hasil['unit'] ?? ''),
+            'akses' => implode(',', $ids),
+        ]);
+        $akun->exists = true;
+
+        if ($akun->homeRoute() === null) {
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'users' => 'Akun ini belum memiliki akses aplikasi.',
+            ]);
+        }
+
+        session([
+            'portal_api_token' => (string) ($hasil['token'] ?? ''),
+            'portal_account' => [
+                'users' => $akun->users,
+                'ket' => $akun->ket,
+                'kel' => $akun->kel,
+                'unit' => $akun->unit,
+                'akses' => $akun->akses,
+            ],
+        ]);
+
+        Auth::login($akun);
         RateLimiter::clear($this->throttleKey());
     }
 

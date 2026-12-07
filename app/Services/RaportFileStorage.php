@@ -36,6 +36,10 @@ class RaportFileStorage
             throw new RaportStorageException('Server raport tidak dapat dihubungi. Coba lagi.');
         }
 
+        if ($response->status() === 413) {
+            throw new RaportStorageException('Berkas terlalu besar. Server raport hanya menerima berkas di bawah 1 MB.');
+        }
+
         if (! $response->successful() || ! str_contains($response->body(), 'has been uploaded')) {
             throw new RaportStorageException('Berkas tidak tersimpan di server raport. Coba lagi.');
         }

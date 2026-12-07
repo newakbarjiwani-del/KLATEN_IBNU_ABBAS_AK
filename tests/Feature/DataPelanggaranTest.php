@@ -141,6 +141,13 @@ class DataPelanggaranTest extends TestCase
                 'total_remisi' => 5,
                 'total_skor' => 15,
             ]);
+
+        $items = $response->json('items');
+        $this->assertIsArray($items);
+        $remisi = collect($items)->firstWhere('jenis', 'Remisi');
+        $this->assertNotNull($remisi);
+        $this->assertSame('Remisi', $remisi['pelanggaran']);
+        $this->assertSame('5', $remisi['skor_debet']);
     }
 
     public function test_detail_keeps_the_clicked_name_when_several_students_share_an_nis(): void

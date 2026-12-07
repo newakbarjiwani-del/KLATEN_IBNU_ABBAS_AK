@@ -6,7 +6,7 @@
     @include('kesantrian.partials.page-head', [
         'kicker' => $current['group'],
         'heading' => 'Import Raport Kesantrian',
-        'summary' => 'Unggah berkas Excel (.xlsx) atau CSV untuk input dan perbarui nilai raport kesantrian santri.',
+        'summary' => 'Unggah berkas Excel atau CSV untuk nilai raport. Kolom kamar, hujroh, dan wali hujroh ikut mengisi data tambahan siswa.',
     ])
 
     @if (session('status'))
@@ -202,6 +202,11 @@
                     <tr>
                         <th rowspan="2" class="col-num">ID</th>
                         <th rowspan="2" class="col-nis">NIS</th>
+                        @if (! empty($previewRows))
+                            <th rowspan="2">Kamar</th>
+                            <th rowspan="2">Hujroh</th>
+                            <th rowspan="2">Wali Hujroh</th>
+                        @endif
                         <th rowspan="2" class="col-name">Nama</th>
                         @foreach ($kategori as $index => $kelompok)
                             @continue($kelompok->items->isEmpty())
@@ -239,6 +244,9 @@
                                         <span class="badge-found" title="Santri terdaftar di database">✓</span>
                                     @endif
                                 </td>
+                                <td>{{ ($row['kamar'] ?? '') !== '' ? $row['kamar'] : '—' }}</td>
+                                <td>{{ ($row['hujroh'] ?? '') !== '' ? $row['hujroh'] : '—' }}</td>
+                                <td>{{ ($row['wali_hujroh'] ?? '') !== '' ? $row['wali_hujroh'] : '—' }}</td>
                                 <td class="col-name font-semibold">
                                     {{ $row['nama'] ?: '(NIS tidak terdaftar di database)' }}
                                 </td>

@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Auth\PortalUserProvider;
 use App\Database\Connectors\TimeoutMySqlConnector;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -20,6 +22,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Auth::provider('portal', function ($app, array $config): PortalUserProvider {
+            return new PortalUserProvider($app['hash'], $config['model']);
+        });
     }
 }

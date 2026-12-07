@@ -11,10 +11,13 @@ use App\Http\Controllers\Kesantrian\KategoriRaportController;
 use App\Http\Controllers\Kesantrian\RaportTahfidzController;
 use App\Http\Controllers\Kesantrian\ReferensiPelanggaranController;
 use App\Http\Controllers\Kesantrian\TahunAkademikController;
+use App\Http\Controllers\Kesantrian\TtdWaliKamarController;
 use App\Http\Controllers\KesantrianDashboardController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\Tahfidz\HafalanController;
 use App\Http\Controllers\TahfidzDashboardController;
+use App\Http\Controllers\TataUsaha\MasterSiswaController;
+use App\Http\Controllers\TataUsahaDashboardController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -84,8 +87,13 @@ Route::middleware('auth')->group(function () {
         Route::get('/data-raport/ekspor', [RaportTahfidzController::class, 'export'])->name('kesantrian.data-raport.export');
         Route::get('/data-raport/{urut}/berkas', [RaportTahfidzController::class, 'file'])->whereNumber('urut')->name('kesantrian.data-raport.file');
 
+        Route::post('/ttd-wali-kamar', [TtdWaliKamarController::class, 'store'])->name('kesantrian.ttd-wali-kamar.store');
+        Route::delete('/ttd-wali-kamar/{id}', [TtdWaliKamarController::class, 'destroy'])->whereNumber('id')->name('kesantrian.ttd-wali-kamar.destroy');
+        Route::get('/ttd-wali-kamar/{id}', [TtdWaliKamarController::class, 'berkas'])->whereNumber('id')->name('kesantrian.ttd-wali-kamar.berkas');
         Route::get('/data-raport-kesantrian/ekspor', [DataRaportKesantrianController::class, 'export'])->name('kesantrian.data-raport-kesantrian.export');
         Route::get('/data-raport-kesantrian/{urut}/unduh', [DataRaportKesantrianController::class, 'cetak'])->whereNumber('urut')->name('kesantrian.data-raport-kesantrian.unduh');
+        Route::get('/data-raport-kesantrian/{urut}/unduh-v2', [DataRaportKesantrianController::class, 'cetakV2'])->whereNumber('urut')->name('kesantrian.data-raport-kesantrian.unduh-v2');
+        Route::get('/data-raport-kesantrian/{urut}/cetak-data', [DataRaportKesantrianController::class, 'cetakData'])->whereNumber('urut')->name('kesantrian.data-raport-kesantrian.cetak-data');
         Route::delete('/data-raport-kesantrian/bulk', [DataRaportKesantrianController::class, 'bulkDestroy'])->name('kesantrian.data-raport-kesantrian.bulk');
         Route::delete('/data-raport-kesantrian/{urut}', [DataRaportKesantrianController::class, 'destroy'])->name('kesantrian.data-raport-kesantrian.destroy');
 
@@ -100,5 +108,19 @@ Route::middleware('auth')->group(function () {
         Route::get('/data-raport/ekspor', [RaportAkademikController::class, 'export'])->name('akademik.data-raport.export');
         Route::get('/data-raport/{urut}/berkas', [RaportAkademikController::class, 'file'])->whereNumber('urut')->name('akademik.data-raport.file');
         Route::get('/{menu}', [AkademikDashboardController::class, 'show'])->name('akademik.menu');
+    });
+
+    Route::middleware('system:admtu')->prefix('tata-usaha')->group(function () {
+        Route::get('/', [TataUsahaDashboardController::class, 'index'])->name('tatausaha.home');
+        Route::post('/master-siswa/sync/preview', [MasterSiswaController::class, 'syncPreview'])->name('tatausaha.master-siswa.sync.preview');
+        Route::get('/master-siswa/sync/preview/daftar', [MasterSiswaController::class, 'syncPreviewDaftar'])->name('tatausaha.master-siswa.sync.preview.daftar');
+        Route::post('/master-siswa/sync', [MasterSiswaController::class, 'sync'])->name('tatausaha.master-siswa.sync');
+        Route::post('/master-siswa/atribut', [MasterSiswaController::class, 'storeAtribut'])->name('tatausaha.master-siswa.atribut.store');
+        Route::delete('/master-siswa/atribut/{id}', [MasterSiswaController::class, 'destroyAtribut'])->whereNumber('id')->name('tatausaha.master-siswa.atribut.destroy');
+        Route::post('/master-siswa/{custid}/nilai', [MasterSiswaController::class, 'storeNilai'])->whereNumber('custid')->name('tatausaha.master-siswa.nilai.store');
+        Route::delete('/master-siswa/{custid}/nilai/{id}', [MasterSiswaController::class, 'destroyNilai'])->whereNumber('custid')->whereNumber('id')->name('tatausaha.master-siswa.nilai.destroy');
+        Route::get('/master-siswa/{custid}/berkas/{atribut}', [MasterSiswaController::class, 'berkas'])->whereNumber('custid')->whereNumber('atribut')->name('tatausaha.master-siswa.berkas');
+        Route::get('/master-siswa/{custid}', [MasterSiswaController::class, 'show'])->whereNumber('custid')->name('tatausaha.master-siswa.show');
+        Route::get('/{menu}', [TataUsahaDashboardController::class, 'show'])->name('tatausaha.menu');
     });
 });

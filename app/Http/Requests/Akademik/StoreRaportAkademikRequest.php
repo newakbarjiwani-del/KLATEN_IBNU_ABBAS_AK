@@ -31,7 +31,7 @@ class StoreRaportAkademikRequest extends FormRequest
             'ujian' => ['required', 'in:MID,AKHIR'],
             'tgl_upload' => ['nullable', 'date'],
             'berkas' => ['required', 'array', 'min:1', 'max:20'],
-            'berkas.*' => ['file', 'extensions:pdf', 'max:10240'],
+            'berkas.*' => ['file', 'extensions:pdf', 'max:1000'],
         ];
     }
 
@@ -49,7 +49,7 @@ class StoreRaportAkademikRequest extends FormRequest
             'berkas.array' => 'Berkas PDF wajib dipilih.',
             'berkas.max' => 'Paling banyak 20 berkas sekaligus.',
             'berkas.*.extensions' => 'Setiap berkas harus berupa PDF.',
-            'berkas.*.max' => 'Setiap berkas PDF paling besar 10 MB.',
+            'berkas.*.max' => 'Setiap berkas PDF paling besar 1 MB.',
         ];
     }
 

@@ -22,6 +22,11 @@ class CyberKey extends Authenticatable
             'route' => 'akademik.home',
             'summary' => 'Nilai dan rapor.',
         ],
+        'admtu' => [
+            'name' => 'Tata Usaha',
+            'route' => 'tatausaha.home',
+            'summary' => 'Data induk siswa.',
+        ],
     ];
 
     public const ACCESS = [
@@ -39,6 +44,11 @@ class CyberKey extends Authenticatable
             'kel' => 'admaka',
             'name' => 'Raport Akademik',
             'route' => 'akademik.home',
+        ],
+        4 => [
+            'kel' => 'admtu',
+            'name' => 'Tata Usaha',
+            'route' => 'tatausaha.home',
         ],
     ];
 

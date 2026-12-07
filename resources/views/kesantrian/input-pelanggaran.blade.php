@@ -43,9 +43,9 @@
                 </span>
                 <small id="nama-santri">{{ $selectedSantri?->nama() }}</small>
             </label>
-            <label>
+            <label id="field-pelanggaran">
                 Pelanggaran
-                <select class="is-searchable" name="id_langgar" data-search-placeholder="Cari pelanggaran..." required>
+                <select class="is-searchable" name="id_langgar" data-search-placeholder="Cari pelanggaran..." @required(old('jenis', 'pelanggaran') === 'pelanggaran')>
                     <option value="">Pilih pelanggaran</option>
                     @foreach ($references as $reference)
                         <option value="{{ $reference->urut }}" data-skor="{{ $reference->skor }}" @selected((string) old('id_langgar') === (string) $reference->urut)>{{ $reference->jenis_pelangaran }}</option>
@@ -54,7 +54,7 @@
             </label>
             <label>
                 Skor
-                <input name="skor" type="number" min="0" max="32767" value="{{ old('skor') }}" inputmode="numeric">
+                <input name="skor" type="number" min="0" max="32767" value="{{ old('skor') }}" inputmode="numeric" @required(old('jenis') === 'remisi')>
             </label>
             <label class="is-wide">
                 Keterangan
@@ -120,7 +120,7 @@
                         <th class="col-name">Nama</th>
                         <th class="col-date">Tanggal</th>
                         <th class="col-thn">Tahun akademik</th>
-                        <th class="col-desc">Pelanggaran</th>
+                        <th class="col-desc">Pelanggaran / Remisi</th>
                         <th class="col-score">Skor pelanggaran</th>
                         <th class="col-score">Skor remisi</th>
                         <th class="col-note">Keterangan</th>
@@ -133,9 +133,9 @@
                             <td class="col-name">{{ trim((string) $record->NMCUST) }}</td>
                             <td class="col-date">{{ $record->tgl_kejadian ? \Illuminate\Support\Carbon::parse($record->tgl_kejadian)->format('d/m/Y') : '' }}</td>
                             <td class="col-thn">{{ $record->thn_aka }}</td>
-                            <td class="col-desc">{{ $record->jenis_pelangaran }}</td>
+                            <td class="col-desc">{{ $record->id_pelanggaran !== null ? $record->jenis_pelangaran : 'Remisi' }}</td>
                             <td class="col-score">{{ $record->id_pelanggaran !== null ? $record->skor_kredit : '' }}</td>
-                            <td class="col-score">{{ $record->id_remisi !== null ? $record->skor_debet : '' }}</td>
+                            <td class="col-score">{{ $record->id_pelanggaran === null ? $record->skor_debet : '' }}</td>
                             <td class="col-note">{{ $record->keterangan }}</td>
                         </tr>
                     @empty
@@ -152,6 +152,7 @@
         document.addEventListener('DOMContentLoaded', function () {
             var form = document.getElementById('form-pelanggaran');
             var jenis = form.querySelector('[name="jenis"]');
+            var fieldPelanggaran = document.getElementById('field-pelanggaran');
             var pelanggaran = form.querySelector('[name="id_langgar"]');
             var skor = form.querySelector('[name="skor"]');
             var nis = form.querySelector('[name="nocust"]');
@@ -169,9 +170,17 @@
                 var master = option ? option.getAttribute('data-skor') : '';
                 var violation = jenis.value === 'pelanggaran';
 
+                fieldPelanggaran.style.display = violation ? '' : 'none';
+                pelanggaran.disabled = ! violation;
+                pelanggaran.required = violation;
+                skor.required = ! violation;
                 skor.readOnly = violation;
+
                 if (violation) {
                     skor.value = master || '';
+                } else {
+                    pelanggaran.value = '';
+                    pelanggaran.dispatchEvent(new Event('change', { bubbles: true }));
                 }
             };
 

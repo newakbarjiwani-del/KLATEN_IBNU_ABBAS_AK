@@ -33,7 +33,7 @@ class StoreRaportTahfidzRequest extends FormRequest
             'nocust' => ['required', 'string', 'max:70'],
             'ujian' => ['required', 'in:MID,AKHIR'],
             'tgl_upload' => ['nullable', 'date'],
-            'berkas' => ['required', 'file', 'extensions:pdf', 'max:10240'],
+            'berkas' => ['required', 'file', 'extensions:pdf', 'max:1000'],
         ];
     }
 
@@ -51,7 +51,7 @@ class StoreRaportTahfidzRequest extends FormRequest
             'ujian.in' => 'Jenis ujian harus Mid atau Akhir.',
             'berkas.required' => 'Berkas PDF wajib dipilih.',
             'berkas.extensions' => 'Berkas harus berupa PDF.',
-            'berkas.max' => 'Berkas PDF paling besar 10 MB.',
+            'berkas.max' => 'Berkas PDF paling besar 1 MB.',
         ];
     }
 

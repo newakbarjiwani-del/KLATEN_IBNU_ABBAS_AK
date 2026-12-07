@@ -32,10 +32,55 @@
 
     @include('kesantrian.partials.unit-tabs', ['menu' => 'data-raport-kesantrian'])
 
+    <section class="panel-block">
+        <div class="panel-block-head">
+            <h2>Tanda tangan wali kamar</h2>
+        </div>
+        <p class="siswa-petunjuk">Pilih wali kamar dari nama yang sudah terisi di data siswa, lalu unggah tanda tangannya. Kepala Kesantrian Putri tetap sama untuk semua santri.</p>
+        @if ($waliHujroh->isEmpty())
+            <p class="siswa-petunjuk">Belum ada nama wali hujroh. Isi kolom itu lewat unggah raport terlebih dahulu.</p>
+        @else
+            <form class="filter-sheet" method="POST" action="{{ route('kesantrian.ttd-wali-kamar.store') }}" enctype="multipart/form-data">
+                @csrf
+                <label>
+                    Wali kamar
+                    <select name="nama" required>
+                        <option value="">Pilih wali kamar</option>
+                        @foreach ($waliHujroh as $nama)
+                            <option value="{{ $nama }}" @selected(old('nama') === $nama)>{{ $nama }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label>
+                    Tanda tangan
+                    <input type="file" name="berkas" accept="image/png,image/jpeg,image/webp" required>
+                </label>
+                <div class="filter-actions">
+                    <button type="submit" class="btn-primary">Simpan</button>
+                </div>
+            </form>
+        @endif
+        @if ($tandaTanganWali->isNotEmpty())
+            <ul class="siswa-jenis">
+                @foreach ($tandaTanganWali as $ttd)
+                    <li>
+                        <img class="siswa-berkas" src="{{ route('kesantrian.ttd-wali-kamar.berkas', $ttd->id) }}" alt="{{ $ttd->nama }}">
+                        <strong>{{ $ttd->nama }}</strong>
+                        <form method="POST" action="{{ route('kesantrian.ttd-wali-kamar.destroy', $ttd->id) }}">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn-row-delete">Hapus</button>
+                        </form>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
+
     @php
         $punyaButir = $kategori->contains(fn ($kelompok) => $kelompok->items->isNotEmpty());
         $jumlahButir = $kategori->sum(fn ($kelompok) => $kelompok->items->count());
-        $jumlahKolom = 9 + $jumlahButir;
+        $jumlahKolom = 12 + $jumlahButir;
     @endphp
 
     @if (! $punyaButir)
@@ -153,6 +198,9 @@
                             <th rowspan="2" class="col-num">No</th>
                             <x-group-column label="Tahun akademik" column-key="periode" :group-key="$groupKey" class="col-periode" rowspan="2" />
                             <x-group-column label="NIS" column-key="NOCUST" :group-key="$groupKey" class="col-nis" rowspan="2" />
+                            <th rowspan="2">Kamar</th>
+                            <th rowspan="2">Hujroh</th>
+                            <th rowspan="2">Wali Hujroh</th>
                             <x-group-column label="Nama Siswa" column-key="NMCUST" :group-key="$groupKey" class="col-name" rowspan="2" />
                             <x-group-column label="Kelompok" column-key="kelompok" :group-key="$groupKey" rowspan="2" />
                             <x-group-column label="Tanggal" column-key="tgl" :group-key="$groupKey" class="col-date" rowspan="2" />
@@ -192,6 +240,9 @@
                                 <td class="col-num">{{ $records->firstItem() + $index }}</td>
                                 <td class="col-periode">{{ $row->periode }}</td>
                                 <td class="col-nis">{{ trim((string) $row->NOCUST) }}</td>
+                                <td>{{ ($row->kamar ?? '') !== '' ? $row->kamar : '—' }}</td>
+                                <td>{{ ($row->hujroh ?? '') !== '' ? $row->hujroh : '—' }}</td>
+                                <td>{{ ($row->wali_hujroh ?? '') !== '' ? $row->wali_hujroh : '—' }}</td>
                                 <td class="col-name">{{ trim((string) $row->NMCUST) ?: '-' }}</td>
                                 <td>{{ trim((string) $row->kelompok) }}</td>
                                 <td class="col-date">{{ $row->tgl }}</td>
@@ -204,7 +255,8 @@
 
                                 <td class="col-action">
                                     <div class="row-actions">
-                                    <a class="btn-unduh" href="{{ route('kesantrian.data-raport-kesantrian.unduh', ['urut' => $row->urut, 'unit' => $selectedUnit]) }}">Unduh</a>
+                                    <a class="btn-unduh" target="_blank" rel="noopener" download="laporan-akhlak-{{ trim((string) $row->NOCUST) }}.html" href="{{ route('kesantrian.data-raport-kesantrian.unduh', ['urut' => $row->urut, 'unit' => $selectedUnit]) }}">Unduh</a>
+                                    <a class="btn-unduh" target="_blank" rel="noopener" download="rapor-kesantrian-v2-{{ trim((string) $row->NOCUST) }}.html" href="{{ route('kesantrian.data-raport-kesantrian.unduh-v2', ['urut' => $row->urut, 'unit' => $selectedUnit]) }}">Unduh V2</a>
                                     <button type="button" class="btn-row-delete" data-urut="{{ $row->urut }}" data-nama="{{ trim((string) $row->NMCUST) ?: trim((string) $row->NOCUST) }}" data-periode="{{ $row->periode }}" title="Hapus baris ini">
                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;">
                                             <polyline points="3 6 5 6 21 6"></polyline>

@@ -239,9 +239,20 @@ class RaportKesantrianSpreadsheetService
         }
 
         foreach ($headerRow as $index => $cell) {
-            if (in_array($cell, ['catatan', 'catatanwali', 'keterangan', 'walihujroh'], true)) {
+            if (in_array($cell, ['catatan', 'catatanwali', 'keterangan'], true) && ! in_array($index, $used, true)) {
                 $used['catatan'] = $index;
                 break;
+            }
+        }
+
+        $tambahan = [];
+        foreach (['kamar' => 'kamar', 'hujroh' => 'hujroh', 'wali_hujroh' => 'walihujroh'] as $kunci => $judul) {
+            foreach ($headerRow as $index => $cell) {
+                if ($cell === $judul && ! in_array($index, $used, true)) {
+                    $tambahan[$kunci] = $index;
+                    $used[$kunci] = $index;
+                    break;
+                }
             }
         }
 
@@ -273,12 +284,18 @@ class RaportKesantrianSpreadsheetService
                 $nilai[$item['id']] = $column === null ? '' : trim((string) ($row[$column] ?? ''));
             }
 
-            $results[] = [
+            $hasil = [
                 'baris' => $rowIndex + 2,
                 'nis' => $nis,
                 'nilai' => $nilai,
                 'catatan' => isset($used['catatan']) ? trim((string) ($row[$used['catatan']] ?? '')) : '',
             ];
+
+            foreach ($tambahan as $kunci => $column) {
+                $hasil[$kunci] = trim((string) ($row[$column] ?? ''));
+            }
+
+            $results[] = $hasil;
         }
 
         return $results;
@@ -298,12 +315,12 @@ class RaportKesantrianSpreadsheetService
     public function generateCsvTemplate(array $items): string
     {
         $output = fopen('php://temp', 'r+');
-        fputcsv($output, $this->templateHeaders($items));
+        fputcsv($output, $this->templateHeaders($items), ';', '"', '\\');
         rewind($output);
         $csv = stream_get_contents($output);
         fclose($output);
 
-        return (string) $csv;
+        return "\xEF\xBB\xBF".(string) $csv;
     }
 
     /**
@@ -314,6 +331,9 @@ class RaportKesantrianSpreadsheetService
     {
         return [
             'NIS',
+            'Kamar',
+            'Hujroh',
+            'Wali Hujroh',
             ...array_map(fn (array $item): string => $item['nama'], $items),
             'Catatan',
         ];

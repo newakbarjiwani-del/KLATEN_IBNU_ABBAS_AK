@@ -7,6 +7,8 @@ use App\Http\Requests\Kesantrian\StoreReferensiPelanggaranRequest;
 use App\Http\Requests\Kesantrian\UpdateReferensiPelanggaranRequest;
 use App\Kesantrian\KesantrianMenu;
 use App\Models\ReferensiPelanggaran;
+use App\Services\KlatenApi;
+use App\Services\KlatenApiException;
 use App\Services\SpreadsheetFile;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -18,6 +20,12 @@ class ReferensiPelanggaranController extends Controller
 {
     public function index(): View|RedirectResponse
     {
+        $api = $this->apiKlaten();
+
+        if ($api !== null) {
+            return $this->indexDariApi($api);
+        }
+
         $request = request();
         $lockedUnit = $this->accountUnit();
         $selectedUnit = $lockedUnit ?? (string) $request->query('unit', '');
@@ -63,6 +71,24 @@ class ReferensiPelanggaranController extends Controller
     public function store(StoreReferensiPelanggaranRequest $request): RedirectResponse
     {
         $unit = $this->accountUnit() ?? $request->validated('unit');
+        $api = $this->apiKlaten();
+
+        if ($api !== null) {
+            try {
+                $api->post('kesantrian/pelanggaran', [
+                    'nama' => $request->validated('nama'),
+                    'skor' => $request->validated('skor'),
+                    'keterangan' => $request->note(),
+                    'unit' => $unit,
+                ]);
+            } catch (KlatenApiException $exception) {
+                return back()->with('error', $exception->getMessage())->withInput();
+            }
+
+            return redirect()
+                ->route('kesantrian.menu', ['menu' => 'master-pelanggaran', 'unit' => $unit])
+                ->with('status', 'Pelanggaran ditambahkan.');
+        }
 
         try {
             ReferensiPelanggaran::query()->create([
@@ -82,6 +108,28 @@ class ReferensiPelanggaranController extends Controller
 
     public function update(UpdateReferensiPelanggaranRequest $request, int $urut): RedirectResponse
     {
+        $api = $this->apiKlaten();
+
+        if ($api !== null) {
+            $unit = $this->accountUnit() ?? $request->validated('unit');
+
+            try {
+                $api->post('kesantrian/pelanggaran/ubah', [
+                    'urut' => $urut,
+                    'nama' => $request->validated('nama'),
+                    'skor' => $request->validated('skor'),
+                    'keterangan' => $request->note(),
+                    'unit' => $unit,
+                ]);
+            } catch (KlatenApiException $exception) {
+                return back()->with('error', $exception->getMessage())->withInput();
+            }
+
+            return redirect()
+                ->route('kesantrian.menu', ['menu' => 'master-pelanggaran', 'unit' => $unit])
+                ->with('status', 'Pelanggaran diperbarui.');
+        }
+
         $item = ReferensiPelanggaran::query()->findOrFail($urut);
         $lockedUnit = $this->accountUnit();
 
@@ -109,6 +157,20 @@ class ReferensiPelanggaranController extends Controller
 
     public function destroy(int $urut): RedirectResponse
     {
+        $api = $this->apiKlaten();
+
+        if ($api !== null) {
+            try {
+                $api->post('kesantrian/pelanggaran/hapus', ['urut' => $urut]);
+            } catch (KlatenApiException $exception) {
+                return back()->with('error', $exception->getMessage());
+            }
+
+            return redirect()
+                ->route('kesantrian.menu', ['menu' => 'master-pelanggaran', 'unit' => $this->accountUnit()])
+                ->with('status', 'Pelanggaran dihapus.');
+        }
+
         $item = ReferensiPelanggaran::query()->findOrFail($urut);
         $lockedUnit = $this->accountUnit();
 
@@ -225,6 +287,45 @@ class ReferensiPelanggaranController extends Controller
         return redirect()
             ->route('kesantrian.menu', ['menu' => 'master-pelanggaran', 'unit' => $unit])
             ->with('status', "Unggah selesai. {$added} ditambahkan, {$updated} diperbarui, {$skipped} dilewati.");
+    }
+
+    private function indexDariApi(KlatenApi $api): View|RedirectResponse
+    {
+        $request = request();
+        $lockedUnit = $this->accountUnit();
+        $selectedUnit = $lockedUnit ?? (string) $request->query('unit', '');
+        $choices = [...ReferensiPelanggaran::UNITS, 'belum'];
+
+        try {
+            $muatan = $api->get('kesantrian/pelanggaran')['data'] ?? [];
+            $semua = collect(is_array($muatan) ? $muatan : [])
+                ->map(fn (mixed $baris): object => (object) (is_array($baris) ? $baris : []));
+        } catch (KlatenApiException) {
+            return $this->databaseUnavailable();
+        }
+
+        $unassigned = $semua->filter(fn (object $baris): bool => trim((string) ($baris->unit ?? '')) === '')->count();
+
+        if (! in_array($selectedUnit, $choices, true)) {
+            $selectedUnit = $unassigned > 0 ? 'belum' : ReferensiPelanggaran::UNITS[0];
+        }
+
+        $items = $semua
+            ->when($selectedUnit === 'belum', fn ($koleksi) => $koleksi->filter(fn (object $baris): bool => trim((string) ($baris->unit ?? '')) === ''))
+            ->when($selectedUnit !== 'belum', fn ($koleksi) => $koleksi->filter(fn (object $baris): bool => (string) ($baris->unit ?? '') === $selectedUnit))
+            ->sortBy('urut')
+            ->values();
+
+        return view('kesantrian.master-pelanggaran', [
+            'account' => auth()->user(),
+            'groups' => KesantrianMenu::groups(),
+            'current' => KesantrianMenu::find('master-pelanggaran'),
+            'items' => $items,
+            'units' => ReferensiPelanggaran::UNITS,
+            'selectedUnit' => $selectedUnit,
+            'lockedUnit' => $lockedUnit,
+            'unassigned' => $unassigned,
+        ]);
     }
 
     private function accountUnit(): ?string

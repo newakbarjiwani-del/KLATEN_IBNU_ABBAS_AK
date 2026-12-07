@@ -157,7 +157,6 @@ class InputPelanggaranTest extends TestCase
                 'thn_aka' => '2024/2025 - GANJIL',
                 'tgl_kejadian' => '2026-10-28',
                 'nocust' => '1301154344',
-                'id_langgar' => 1,
                 'skor' => 4,
                 'keterangan' => 'keringanan',
             ])
@@ -168,7 +167,8 @@ class InputPelanggaranTest extends TestCase
             'skor_debet' => 4,
             'skor_kredit' => null,
             'id_pelanggaran' => null,
-            'id_remisi' => 1,
+            'id_remisi' => null,
+            'keterangan' => 'keringanan',
         ]);
     }
 
