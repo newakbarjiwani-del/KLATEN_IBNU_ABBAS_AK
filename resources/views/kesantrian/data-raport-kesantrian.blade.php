@@ -66,7 +66,7 @@
                     <li>
                         <img class="siswa-berkas" src="{{ route('kesantrian.ttd-wali-kamar.berkas', $ttd->id) }}" alt="{{ $ttd->nama }}">
                         <strong>{{ $ttd->nama }}</strong>
-                        <form method="POST" action="{{ route('kesantrian.ttd-wali-kamar.destroy', $ttd->id) }}">
+                        <form method="POST" action="{{ route('kesantrian.ttd-wali-kamar.destroy', $ttd->id) }}" onsubmit="return confirm('Hapus tanda tangan {{ $ttd->nama }}?');">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn-row-delete">Hapus</button>
@@ -392,11 +392,15 @@
             var nameSpan = document.getElementById('delete-student-name');
             var periodeSpan = document.getElementById('delete-student-periode');
 
-            document.querySelectorAll('.btn-row-delete').forEach(function (btn) {
+            document.querySelectorAll('.btn-row-delete[data-urut]').forEach(function (btn) {
                 btn.addEventListener('click', function () {
                     var urut = this.getAttribute('data-urut');
                     var nama = this.getAttribute('data-nama');
                     var periode = this.getAttribute('data-periode');
+
+                    if (!urut) {
+                        return;
+                    }
 
                     if (formDelete) {
                         formDelete.action = '{{ url("kesantrian/data-raport-kesantrian") }}/' + urut;

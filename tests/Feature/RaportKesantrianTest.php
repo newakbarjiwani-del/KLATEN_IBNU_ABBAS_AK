@@ -252,6 +252,36 @@ class RaportKesantrianTest extends TestCase
         $this->assertDatabaseMissing('akademik_raport_kesantrian', ['urut' => $raport->urut]);
     }
 
+    public function test_ttd_wali_kamar_can_be_deleted_without_hitting_raport_destroy(): void
+    {
+        Schema::create('ttd_wali_kamar', function (Blueprint $table) {
+            $table->id();
+            $table->string('nama', 100);
+            $table->string('berkas', 100);
+            $table->timestamp('deleted_at')->nullable();
+        });
+
+        $this->signInAsKesantrian();
+        $ttd = TtdWaliKamar::query()->create([
+            'nama' => 'Ustadz Ali',
+            'berkas' => 'ttd-ustadz-ali.png',
+        ]);
+
+        $this->get(route('kesantrian.menu', 'data-raport-kesantrian'))
+            ->assertOk()
+            ->assertSee(route('kesantrian.ttd-wali-kamar.destroy', $ttd->id), false)
+            ->assertSee('btn-row-delete[data-urut]', false);
+
+        $this->delete('/kesantrian/data-raport-kesantrian/null')
+            ->assertNotFound();
+
+        $this->delete(route('kesantrian.ttd-wali-kamar.destroy', $ttd->id))
+            ->assertRedirect()
+            ->assertSessionHas('status', 'Tanda tangan wali kamar dihapus.');
+
+        $this->assertSoftDeleted('ttd_wali_kamar', ['id' => $ttd->id]);
+    }
+
     public function test_data_page_shows_kamar_hujroh_and_wali_hujroh(): void
     {
         Schema::create('siswa_atribut', function (Blueprint $table) {

@@ -95,7 +95,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/data-raport-kesantrian/{urut}/unduh-v2', [DataRaportKesantrianController::class, 'cetakV2'])->whereNumber('urut')->name('kesantrian.data-raport-kesantrian.unduh-v2');
         Route::get('/data-raport-kesantrian/{urut}/cetak-data', [DataRaportKesantrianController::class, 'cetakData'])->whereNumber('urut')->name('kesantrian.data-raport-kesantrian.cetak-data');
         Route::delete('/data-raport-kesantrian/bulk', [DataRaportKesantrianController::class, 'bulkDestroy'])->name('kesantrian.data-raport-kesantrian.bulk');
-        Route::delete('/data-raport-kesantrian/{urut}', [DataRaportKesantrianController::class, 'destroy'])->name('kesantrian.data-raport-kesantrian.destroy');
+        Route::delete('/data-raport-kesantrian/{urut}', [DataRaportKesantrianController::class, 'destroy'])->whereNumber('urut')->name('kesantrian.data-raport-kesantrian.destroy');
 
         Route::get('/{menu}', [KesantrianDashboardController::class, 'show'])->name('kesantrian.menu');
     });
