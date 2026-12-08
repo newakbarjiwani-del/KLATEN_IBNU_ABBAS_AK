@@ -40,7 +40,7 @@
         .ttd .tanggal { grid-column: 2; margin: 0 0 18px; font-weight: 700; }
         .ttd .jabatan { font-weight: 700; }
         .ttd .ruang { height: 52px; }
-        .ttd-wali { display: block; height: 46px; margin: 4px auto 2px; }
+        .ttd-wali { display: block; height: 120px; width: auto; max-width: 240px; margin: 2px auto -36px; position: relative; z-index: 2; object-fit: contain; }
         .ttd .garis { width: 210px; margin: 0 auto; border-top: 1px solid #222; }
         .ttd .nama-ttd { margin-top: 4px; font-weight: 700; }
         .stempel { display: block; width: 320px; max-width: 100%; height: auto; margin: 0 auto; }
