@@ -42,7 +42,7 @@
         .ttd .jabatan { font-weight: 700; }
         .ttd .ruang { height: 58px; }
         .kotak-ttd { position: relative; height: 72px; margin: 4px auto 0; }
-        .ttd-wali { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); height: 118px; width: auto; max-width: 240px; object-fit: contain; z-index: 1; pointer-events: none; }
+        .ttd-wali { position: absolute; left: 50%; bottom: -18px; transform: translateX(-50%); height: 118px; width: auto; max-width: 240px; object-fit: contain; z-index: 1; pointer-events: none; }
         .kotak-ttd + .nama-ttd { margin-top: 0; }
         .ttd .nama-ttd { margin-top: 4px; font-weight: 700; }
         .kaki { position: absolute; z-index: 1; right: 16mm; bottom: 9mm; left: 16mm; }

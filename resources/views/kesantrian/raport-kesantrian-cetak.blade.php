@@ -41,14 +41,14 @@
         .ttd .jabatan { font-weight: 700; }
         .ttd .ruang { height: 72px; }
         .kotak-ttd { position: relative; height: 72px; margin: 4px auto 0; }
-        .ttd-wali { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); height: 118px; width: auto; max-width: 240px; object-fit: contain; z-index: 1; pointer-events: none; }
+        .ttd-wali { position: absolute; left: 50%; bottom: -18px; transform: translateX(-50%); height: 118px; width: auto; max-width: 240px; object-fit: contain; z-index: 1; pointer-events: none; }
         .ttd .garis { width: 210px; margin: 0 auto; border-top: 1px solid #222; }
         .ttd .nama-ttd { margin-top: 4px; font-weight: 700; position: relative; z-index: 2; }
         .kotak-ttd + .nama-ttd { margin-top: 0; }
         .mengetahui { margin-top: 16px; text-align: center; font-size: 15px; }
         .mengetahui .jabatan, .mengetahui .nama-ttd { font-weight: 700; }
-        .kotak-stempel { position: relative; height: 150px; margin: 0 auto; }
-        .stempel { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 300px; max-width: 95%; height: auto; z-index: 1; pointer-events: none; }
+        .kotak-stempel { position: relative; height: 170px; margin: 8px auto 0; }
+        .stempel { position: absolute; left: 50%; top: 28px; transform: translateX(-50%); width: 300px; max-width: 95%; height: auto; z-index: 1; pointer-events: none; }
         .kaki { position: absolute; z-index: 1; right: 16mm; bottom: 9mm; left: 16mm; }
         .kaki-garis { display: flex; align-items: flex-start; }
         .kaki-bar { flex: 1; height: 8px; background: linear-gradient(90deg, #b9ddf4, #8ec6ea); }
