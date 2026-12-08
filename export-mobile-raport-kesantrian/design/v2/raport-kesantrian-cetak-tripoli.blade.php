@@ -41,7 +41,9 @@
         .ttd .tanggal { margin: 0 0 16px; font-weight: 700; }
         .ttd .jabatan { font-weight: 700; }
         .ttd .ruang { height: 58px; }
-        .ttd-wali { display: block; height: 120px; width: auto; max-width: 240px; margin: 2px auto -36px; position: relative; z-index: 2; object-fit: contain; }
+        .kotak-ttd { position: relative; height: 72px; margin: 4px auto 0; }
+        .ttd-wali { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); height: 118px; width: auto; max-width: 240px; object-fit: contain; z-index: 1; pointer-events: none; }
+        .kotak-ttd + .nama-ttd { margin-top: 0; }
         .ttd .nama-ttd { margin-top: 4px; font-weight: 700; }
         .kaki { position: absolute; z-index: 1; right: 16mm; bottom: 9mm; left: 16mm; }
         .kaki-garis { display: flex; align-items: flex-start; }
@@ -125,7 +127,9 @@
                     <div class="tanggal">Klaten, {{ $tanggalTtd }}</div>
                     <div class="jabatan">Wali Hujroh</div>
                     @if ($tandaTangan !== '')
-                        <img class="ttd-wali" src="{{ $tandaTangan }}" alt="">
+                        <div class="kotak-ttd">
+                            <img class="ttd-wali" src="{{ $tandaTangan }}" alt="">
+                        </div>
                     @else
                         <div class="ruang"></div>
                     @endif

@@ -39,13 +39,16 @@
         .ttd { display: grid; grid-template-columns: 1fr 1fr; margin-top: 28px; font-size: 15px; text-align: center; }
         .ttd .tanggal { grid-column: 2; margin: 0 0 18px; font-weight: 700; }
         .ttd .jabatan { font-weight: 700; }
-        .ttd .ruang { height: 52px; }
-        .ttd-wali { display: block; height: 120px; width: auto; max-width: 240px; margin: 2px auto -36px; position: relative; z-index: 2; object-fit: contain; }
+        .ttd .ruang { height: 72px; }
+        .kotak-ttd { position: relative; height: 72px; margin: 4px auto 0; }
+        .ttd-wali { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); height: 118px; width: auto; max-width: 240px; object-fit: contain; z-index: 1; pointer-events: none; }
+        .kotak-ttd + .nama-ttd { margin-top: 0; }
         .ttd .garis { width: 210px; margin: 0 auto; border-top: 1px solid #222; }
-        .ttd .nama-ttd { margin-top: 4px; font-weight: 700; }
-        .stempel { display: block; width: 320px; max-width: 100%; height: auto; margin: 0 auto; }
+        .ttd .nama-ttd { margin-top: 4px; font-weight: 700; position: relative; z-index: 2; }
         .mengetahui { margin-top: 16px; text-align: center; font-size: 15px; }
         .mengetahui .jabatan, .mengetahui .nama-ttd { font-weight: 700; }
+        .kotak-stempel { position: relative; height: 150px; margin: 0 auto; }
+        .stempel { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 300px; max-width: 95%; height: auto; z-index: 1; pointer-events: none; }
         .kaki { position: absolute; z-index: 1; right: 16mm; bottom: 9mm; left: 16mm; }
         .kaki-garis { display: flex; align-items: flex-start; }
         .kaki-bar { flex: 1; height: 8px; background: linear-gradient(90deg, #b9ddf4, #8ec6ea); }
@@ -130,7 +133,9 @@
             <div>
                 <div class="jabatan">Wali Kamar</div>
                 @if ($tandaTangan !== '')
-                    <img class="ttd-wali" src="{{ $tandaTangan }}" alt="">
+                    <div class="kotak-ttd">
+                        <img class="ttd-wali" src="{{ $tandaTangan }}" alt="">
+                    </div>
                 @else
                     <div class="ruang"></div>
                     <div class="garis"></div>
@@ -142,7 +147,9 @@
         </div>
         <div class="mengetahui">
             @if ($stempel !== '')
-                <img class="stempel" src="{{ $stempel }}" alt="Mengetahui, Kepala Kesantrian Putri">
+                <div class="kotak-stempel">
+                    <img class="stempel" src="{{ $stempel }}" alt="Mengetahui, Kepala Kesantrian Putri">
+                </div>
             @else
                 <div>Mengetahui,</div>
                 <div class="jabatan">Kepala Kesantrian Putri</div>
