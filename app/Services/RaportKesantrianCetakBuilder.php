@@ -377,13 +377,16 @@ class RaportKesantrianCetakBuilder
 
     private function berkasData(string $path): string
     {
-        if (! str_starts_with($path, 'ttd-wali/') || str_contains($path, '..') || ! Storage::disk('local')->exists($path)) {
-            return '';
+        $isi = null;
+
+        if (str_starts_with($path, 'ttd-wali/') && ! str_contains($path, '..') && Storage::disk('local')->exists($path)) {
+            $lokal = Storage::disk('local')->get($path);
+            $isi = is_string($lokal) ? $lokal : null;
+        } elseif ($path !== '' && ! str_contains($path, '/') && ! str_contains($path, '\\') && ! str_contains($path, '..')) {
+            $isi = app(RaportFileStorage::class)->contents(RaportFileStorage::TTD, $path);
         }
 
-        $isi = Storage::disk('local')->get($path);
-
-        if (! is_string($isi)) {
+        if (! is_string($isi) || $isi === '') {
             return '';
         }
 

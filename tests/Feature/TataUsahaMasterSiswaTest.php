@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TataUsahaMasterSiswaTest extends TestCase
@@ -303,7 +302,11 @@ class TataUsahaMasterSiswaTest extends TestCase
 
     public function test_file_extra_field_stores_an_uploaded_file(): void
     {
-        Storage::fake('local');
+        Http::preventStrayRequests();
+        Http::fake([
+            'http://101.50.2.56/Klaten_IbnuAbbas/uploadfiledatatambah/uploads/*' => Http::response('', 404),
+            'http://101.50.2.56/Klaten_IbnuAbbas/uploadfiledatatambah/index.php' => Http::response('The file catatan.pdf has been uploaded.'),
+        ]);
         $admin = $this->admin();
         DB::table('scctcust')->insert([
             'CUSTID' => 15,
@@ -344,11 +347,13 @@ class TataUsahaMasterSiswaTest extends TestCase
             ->assertSessionHas('status', 'Data tambahan siswa disimpan.');
 
         $path = (string) SiswaAtributNilai::query()->value('nilai');
-        Storage::disk('local')->assertExists($path);
+        $this->assertNotSame('', $path);
+        $this->assertStringNotContainsString('/', $path);
+        $this->assertStringContainsString('.pdf', $path);
 
         $this->actingAs($admin)
             ->get('/tata-usaha/master-siswa/15/berkas/'.$atribut->id)
-            ->assertOk();
+            ->assertRedirect('http://101.50.2.56/Klaten_IbnuAbbas/uploadfiledatatambah/uploads/'.rawurlencode($path));
 
         $this->actingAs($admin)
             ->get('/tata-usaha/master-siswa')

@@ -39,6 +39,8 @@ return [
         'host' => env('RAPORT_STORAGE_HOST', 'http://101.50.2.56'),
         'akademik_path' => env('RAPORT_AKADEMIK_PATH', '/Klaten_IbnuAbbas/uploadrapot'),
         'tahfidz_path' => env('RAPORT_TAHFIDZ_PATH', '/Klaten_IbnuAbbas/uploadrapottahfidzh'),
+        'ttd_path' => env('RAPORT_TTD_PATH', '/Klaten_IbnuAbbas/uploadttd'),
+        'file_tambahan_path' => env('RAPORT_FILE_TAMBAHAN_PATH', '/Klaten_IbnuAbbas/uploadfiledatatambah'),
     ],
 
     'klaten_api' => [

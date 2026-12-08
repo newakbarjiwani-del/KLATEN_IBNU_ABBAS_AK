@@ -13,6 +13,10 @@ class RaportFileStorage
 
     public const TAHFIDZ = 'tahfidz';
 
+    public const TTD = 'ttd';
+
+    public const FILE_TAMBAHAN = 'file_tambahan';
+
     public function store(string $kind, UploadedFile $file, string $filename, string $nis, string $year, string $exam): string
     {
         $filename = $this->availableName($kind, $filename);
@@ -47,6 +51,37 @@ class RaportFileStorage
         return $filename;
     }
 
+    public function storeNamed(string $kind, UploadedFile $file, string $filename): string
+    {
+        $filename = $this->availableNamed($kind, $filename);
+        $contents = file_get_contents($file->getRealPath());
+
+        if ($contents === false) {
+            throw new RaportStorageException('Berkas tidak dapat dibaca.');
+        }
+
+        try {
+            $response = Http::connectTimeout(5)
+                ->timeout(60)
+                ->attach('file', $contents, $filename)
+                ->post($this->endpoint($kind), [
+                    'submit' => 'Upload',
+                ]);
+        } catch (ConnectionException) {
+            throw new RaportStorageException('Server penyimpanan berkas tidak dapat dihubungi. Coba lagi.');
+        }
+
+        if ($response->status() === 413) {
+            throw new RaportStorageException('Berkas terlalu besar untuk server penyimpanan.');
+        }
+
+        if (! $response->successful() || ! str_contains($response->body(), 'has been uploaded')) {
+            throw new RaportStorageException('Berkas tidak tersimpan di server. Coba lagi.');
+        }
+
+        return $filename;
+    }
+
     public function url(string $kind, ?string $name): ?string
     {
         $name = $this->safeName((string) $name);
@@ -56,6 +91,29 @@ class RaportFileStorage
         }
 
         return $this->base($kind).'/uploads/'.rawurlencode($name);
+    }
+
+    public function contents(string $kind, string $name): ?string
+    {
+        $url = $this->url($kind, $name);
+
+        if ($url === null) {
+            return null;
+        }
+
+        try {
+            $response = Http::connectTimeout(3)->timeout(15)->get($url);
+        } catch (ConnectionException) {
+            return null;
+        }
+
+        if (! $response->successful()) {
+            return null;
+        }
+
+        $body = $response->body();
+
+        return $body === '' ? null : $body;
     }
 
     public function filename(string $original): string
@@ -73,6 +131,26 @@ class RaportFileStorage
         return $name;
     }
 
+    public function namedFilename(string $original, string $prefix = 'file'): string
+    {
+        $original = $this->safeName($original);
+        $ext = strtolower(pathinfo($original, PATHINFO_EXTENSION));
+        $base = pathinfo($original, PATHINFO_FILENAME);
+        $base = $this->safeName($base === '' ? $prefix : $base);
+
+        if ($ext === '') {
+            $ext = 'bin';
+        }
+
+        $name = $base.'.'.$ext;
+
+        if (strlen($name) > 90) {
+            $name = substr($base, 0, max(1, 90 - strlen($ext) - 1)).'.'.$ext;
+        }
+
+        return $name;
+    }
+
     private function availableName(string $kind, string $filename): string
     {
         $candidate = $filename;
@@ -83,6 +161,23 @@ class RaportFileStorage
             }
 
             $candidate = Str::beforeLast($filename, '.').'-'.Str::lower(Str::random(4)).'.pdf';
+        }
+
+        return $candidate;
+    }
+
+    private function availableNamed(string $kind, string $filename): string
+    {
+        $ext = pathinfo($filename, PATHINFO_EXTENSION);
+        $stem = pathinfo($filename, PATHINFO_FILENAME);
+        $candidate = $filename;
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            if (! $this->exists($kind, $candidate)) {
+                return $candidate;
+            }
+
+            $candidate = $stem.'-'.Str::lower(Str::random(4)).($ext === '' ? '' : '.'.$ext);
         }
 
         return $candidate;
@@ -111,9 +206,12 @@ class RaportFileStorage
     private function base(string $kind): string
     {
         $root = rtrim((string) config('services.raport.host'), '/');
-        $path = $kind === self::TAHFIDZ
-            ? (string) config('services.raport.tahfidz_path')
-            : (string) config('services.raport.akademik_path');
+        $path = match ($kind) {
+            self::TAHFIDZ => (string) config('services.raport.tahfidz_path'),
+            self::TTD => (string) config('services.raport.ttd_path'),
+            self::FILE_TAMBAHAN => (string) config('services.raport.file_tambahan_path'),
+            default => (string) config('services.raport.akademik_path'),
+        };
 
         return $root.'/'.trim($path, '/');
     }

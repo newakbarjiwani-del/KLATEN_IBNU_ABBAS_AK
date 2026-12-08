@@ -5,13 +5,18 @@ namespace App\Http\Controllers\Kesantrian;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Kesantrian\StoreTtdWaliKamarRequest;
 use App\Models\TtdWaliKamar;
+use App\Services\RaportFileStorage;
+use App\Services\RaportStorageException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TtdWaliKamarController extends Controller
 {
+    public function __construct(private RaportFileStorage $files) {}
+
     public function store(StoreTtdWaliKamarRequest $request): RedirectResponse
     {
         $nama = trim($request->string('nama')->toString());
@@ -21,10 +26,14 @@ class TtdWaliKamarController extends Controller
             return back()->with('error', 'Tanda tangan wajib dipilih.')->withInput();
         }
 
-        $path = $berkas->store('ttd-wali', 'local');
-
-        if (! is_string($path)) {
-            return back()->with('error', 'Tanda tangan gagal disimpan.')->withInput();
+        try {
+            $path = $this->files->storeNamed(
+                RaportFileStorage::TTD,
+                $berkas,
+                $this->namaBerkas($berkas, $nama),
+            );
+        } catch (RaportStorageException $exception) {
+            return back()->with('error', $exception->getMessage())->withInput();
         }
 
         $ada = TtdWaliKamar::query()->get()->first(
@@ -45,7 +54,7 @@ class TtdWaliKamarController extends Controller
         $ada->berkas = $path;
         $ada->save();
 
-        if ($lama !== $path && $this->berkasAman($lama)) {
+        if ($lama !== $path && $this->berkasLokal($lama)) {
             Storage::disk('local')->delete($lama);
         }
 
@@ -58,26 +67,48 @@ class TtdWaliKamarController extends Controller
         $path = (string) $ttd->berkas;
         $ttd->delete();
 
-        if ($this->berkasAman($path)) {
+        if ($this->berkasLokal($path)) {
             Storage::disk('local')->delete($path);
         }
 
         return back()->with('status', 'Tanda tangan wali kamar dihapus.');
     }
 
-    public function berkas(int $id): StreamedResponse
+    public function berkas(int $id): RedirectResponse|StreamedResponse
     {
         $ttd = TtdWaliKamar::query()->findOrFail($id);
         $path = (string) $ttd->berkas;
 
-        if (! $this->berkasAman($path) || ! Storage::disk('local')->exists($path)) {
+        if ($this->berkasLokal($path)) {
+            if (! Storage::disk('local')->exists($path)) {
+                abort(404);
+            }
+
+            return Storage::disk('local')->response($path);
+        }
+
+        $url = $this->files->url(RaportFileStorage::TTD, $path);
+
+        if ($url === null) {
             abort(404);
         }
 
-        return Storage::disk('local')->response($path);
+        return redirect()->away($url);
     }
 
-    private function berkasAman(string $path): bool
+    private function namaBerkas(UploadedFile $berkas, string $nama): string
+    {
+        $ext = strtolower($berkas->getClientOriginalExtension() ?: 'png');
+        $slug = Str::slug(Str::limit($nama, 40, ''));
+
+        if ($slug === '') {
+            $slug = 'wali';
+        }
+
+        return $this->files->namedFilename('ttd-'.$slug.'-'.Str::lower(Str::random(4)).'.'.$ext, 'ttd');
+    }
+
+    private function berkasLokal(string $path): bool
     {
         return str_starts_with($path, 'ttd-wali/') && ! str_contains($path, '..');
     }

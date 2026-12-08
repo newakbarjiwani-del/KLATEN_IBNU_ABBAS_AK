@@ -16,9 +16,10 @@ use App\Models\TahunAkademik;
 use App\Models\TtdWaliKamar;
 use App\Services\SpreadsheetFile;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class RaportKesantrianTest extends TestCase
@@ -690,7 +691,21 @@ class RaportKesantrianTest extends TestCase
             $table->timestamp('deleted_at')->nullable();
         });
 
-        Storage::fake('local');
+        $isiTtd = (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', true);
+        Http::preventStrayRequests();
+        Http::fake(function (Request $request) use ($isiTtd) {
+            if ($request->url() === 'http://101.50.2.56/Klaten_IbnuAbbas/uploadttd/index.php') {
+                return Http::response('The file ttd-ustadz-ali.png has been uploaded.');
+            }
+
+            if (str_starts_with($request->url(), 'http://101.50.2.56/Klaten_IbnuAbbas/uploadttd/uploads/')) {
+                return $request->method() === 'HEAD'
+                    ? Http::response('', 404)
+                    : Http::response($isiTtd, 200);
+            }
+
+            return Http::response('Unexpected '.$request->url(), 500);
+        });
         $this->signInAsKesantrian();
         $this->buatButir('KUTTAB', 'Ibadah', 'Sholat Dhuha');
         $ali = Santri::create(['NOCUST' => '2266', 'NMCUST' => 'Abida Taqiya', 'CODE02' => 'KUTTAB', 'DESC03' => 'A']);
@@ -707,7 +722,9 @@ class RaportKesantrianTest extends TestCase
         ])->assertRedirect();
 
         $path = (string) TtdWaliKamar::query()->value('berkas');
-        $gambar = base64_encode((string) Storage::disk('local')->get($path));
+        $this->assertNotSame('', $path);
+        $this->assertStringNotContainsString('/', $path);
+        $gambar = base64_encode($isiTtd);
         $raportAli = RaportKesantrian::create([
             'NOCUST' => '2266',
             'tgl' => '2026-06-20',

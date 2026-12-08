@@ -11,6 +11,8 @@ use App\Models\Santri;
 use App\Models\SiswaAtribut;
 use App\Models\SiswaAtributNilai;
 use App\Services\KlatenApiException;
+use App\Services\RaportFileStorage;
+use App\Services\RaportStorageException;
 use App\TataUsaha\SiswaInfo;
 use App\TataUsaha\TataUsahaMenu;
 use Illuminate\Database\QueryException;
@@ -21,6 +23,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -30,6 +33,8 @@ class MasterSiswaController extends Controller
      * @var list<int>
      */
     private const PILIHAN_JUMLAH = [30, 50, 100, 250, 500];
+
+    public function __construct(private RaportFileStorage $files) {}
 
     public function index(Request $request): View|RedirectResponse
     {
@@ -258,7 +263,11 @@ class MasterSiswaController extends Controller
                 ->first();
 
             if ($atribut->berupaBerkas()) {
-                $this->simpanBerkas($request, $santri->CUSTID, $atribut, $tersimpan);
+                try {
+                    $this->simpanBerkas($request, $santri->CUSTID, $atribut, $tersimpan);
+                } catch (RaportStorageException $exception) {
+                    return back()->with('error', $exception->getMessage())->withInput();
+                }
 
                 continue;
             }
@@ -301,7 +310,7 @@ class MasterSiswaController extends Controller
         return back()->with('status', 'Nilai data tambahan dihapus.');
     }
 
-    public function berkas(int $custid, int $atribut): StreamedResponse
+    public function berkas(int $custid, int $atribut): RedirectResponse|StreamedResponse
     {
         $santri = Santri::query()->findOrFail($custid);
         $this->pastikanUnit($santri);
@@ -311,11 +320,30 @@ class MasterSiswaController extends Controller
             ->where('atribut_id', $atribut)
             ->firstOrFail();
         $path = (string) $nilai->nilai;
-        if (! in_array($jenis, ['file', 'foto'], true) || ! $this->berkasAman($path) || ! Storage::disk('local')->exists($path)) {
+
+        if (! in_array($jenis, ['file', 'foto'], true)) {
             abort(404);
         }
 
-        return Storage::disk('local')->response($path);
+        if ($this->berkasLokal($path)) {
+            if (! Storage::disk('local')->exists($path)) {
+                abort(404);
+            }
+
+            return Storage::disk('local')->response($path);
+        }
+
+        if (! $this->berkasRemote($path)) {
+            abort(404);
+        }
+
+        $url = $this->files->url(RaportFileStorage::FILE_TAMBAHAN, $path);
+
+        if ($url === null) {
+            abort(404);
+        }
+
+        return redirect()->away($url);
     }
 
     private function simpanBerkas(StoreSiswaNilaiRequest $request, int $custid, SiswaAtribut $atribut, ?SiswaAtributNilai $tersimpan): void
@@ -326,11 +354,11 @@ class MasterSiswaController extends Controller
             return;
         }
 
-        $path = $berkas->store('siswa-berkas/'.$custid.'/'.$atribut->id, 'local');
-
-        if (! is_string($path)) {
-            return;
-        }
+        $path = $this->files->storeNamed(
+            RaportFileStorage::FILE_TAMBAHAN,
+            $berkas,
+            $this->namaBerkasTambahan($berkas, $custid, $atribut->id),
+        );
 
         if ($tersimpan === null) {
             SiswaAtributNilai::query()->create([
@@ -346,9 +374,25 @@ class MasterSiswaController extends Controller
         $tersimpan->nilai = $path;
         $tersimpan->save();
 
-        if ($lama !== $path && $this->berkasAman($lama)) {
+        if ($lama !== $path && $this->berkasLokal($lama)) {
             Storage::disk('local')->delete($lama);
         }
+    }
+
+    private function namaBerkasTambahan(UploadedFile $berkas, int $custid, int $atributId): string
+    {
+        $ext = strtolower($berkas->getClientOriginalExtension() ?: 'bin');
+        $asal = pathinfo($berkas->getClientOriginalName(), PATHINFO_FILENAME);
+        $slug = Str::slug(Str::limit((string) $asal, 30, ''));
+
+        if ($slug === '') {
+            $slug = 'berkas';
+        }
+
+        return $this->files->namedFilename(
+            $custid.'-'.$atributId.'-'.$slug.'-'.Str::lower(Str::random(4)).'.'.$ext,
+            'berkas',
+        );
     }
 
     /**
@@ -430,9 +474,17 @@ class MasterSiswaController extends Controller
         ))->fragment($fragment);
     }
 
-    private function berkasAman(string $path): bool
+    private function berkasLokal(string $path): bool
     {
         return (str_starts_with($path, 'siswa-berkas/') || str_starts_with($path, 'siswa-foto/'))
+            && ! str_contains($path, '..');
+    }
+
+    private function berkasRemote(string $path): bool
+    {
+        return $path !== ''
+            && ! str_contains($path, '/')
+            && ! str_contains($path, '\\')
             && ! str_contains($path, '..');
     }
 
