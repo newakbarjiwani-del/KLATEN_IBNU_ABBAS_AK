@@ -282,6 +282,35 @@ class RaportKesantrianTest extends TestCase
         $this->assertSoftDeleted('ttd_wali_kamar', ['id' => $ttd->id]);
     }
 
+    public function test_ttd_wali_kamar_berkas_is_proxied_over_https_safe_route(): void
+    {
+        Schema::create('ttd_wali_kamar', function (Blueprint $table) {
+            $table->id();
+            $table->string('nama', 100);
+            $table->string('berkas', 100);
+            $table->timestamp('deleted_at')->nullable();
+        });
+
+        $isi = (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', true);
+        Http::preventStrayRequests();
+        Http::fake([
+            'http://101.50.2.56/Klaten_IbnuAbbas/uploadttd/uploads/ttd-ustadz-ali.png' => Http::response($isi, 200, [
+                'Content-Type' => 'image/png',
+            ]),
+        ]);
+
+        $this->signInAsKesantrian();
+        $ttd = TtdWaliKamar::query()->create([
+            'nama' => 'Ustadz Ali',
+            'berkas' => 'ttd-ustadz-ali.png',
+        ]);
+
+        $response = $this->get(route('kesantrian.ttd-wali-kamar.berkas', $ttd->id));
+        $response->assertOk();
+        $response->assertHeader('content-type', 'image/png');
+        $this->assertSame($isi, $response->getContent());
+    }
+
     public function test_data_page_shows_kamar_hujroh_and_wali_hujroh(): void
     {
         Schema::create('siswa_atribut', function (Blueprint $table) {

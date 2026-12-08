@@ -116,6 +116,23 @@ class RaportFileStorage
         return $body === '' ? null : $body;
     }
 
+    public function mime(string $name): string
+    {
+        return match (strtolower(pathinfo($this->safeName($name), PATHINFO_EXTENSION))) {
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            'gif' => 'image/gif',
+            'pdf' => 'application/pdf',
+            'doc' => 'application/msword',
+            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'xls' => 'application/vnd.ms-excel',
+            'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'txt' => 'text/plain',
+            default => 'application/octet-stream',
+        };
+    }
+
     public function filename(string $original): string
     {
         $name = $this->safeName($original);

@@ -6,6 +6,7 @@ use App\Models\CyberKey;
 use App\Models\SiswaAtribut;
 use App\Models\SiswaAtributNilai;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -303,10 +304,19 @@ class TataUsahaMasterSiswaTest extends TestCase
     public function test_file_extra_field_stores_an_uploaded_file(): void
     {
         Http::preventStrayRequests();
-        Http::fake([
-            'http://101.50.2.56/Klaten_IbnuAbbas/uploadfiledatatambah/uploads/*' => Http::response('', 404),
-            'http://101.50.2.56/Klaten_IbnuAbbas/uploadfiledatatambah/index.php' => Http::response('The file catatan.pdf has been uploaded.'),
-        ]);
+        Http::fake(function (Request $request) {
+            if ($request->url() === 'http://101.50.2.56/Klaten_IbnuAbbas/uploadfiledatatambah/index.php') {
+                return Http::response('The file catatan.pdf has been uploaded.');
+            }
+
+            if (str_starts_with($request->url(), 'http://101.50.2.56/Klaten_IbnuAbbas/uploadfiledatatambah/uploads/')) {
+                return $request->method() === 'HEAD'
+                    ? Http::response('', 404)
+                    : Http::response('%PDF-1.4', 200, ['Content-Type' => 'application/pdf']);
+            }
+
+            return Http::response('Unexpected '.$request->url(), 500);
+        });
         $admin = $this->admin();
         DB::table('scctcust')->insert([
             'CUSTID' => 15,
@@ -353,7 +363,8 @@ class TataUsahaMasterSiswaTest extends TestCase
 
         $this->actingAs($admin)
             ->get('/tata-usaha/master-siswa/15/berkas/'.$atribut->id)
-            ->assertRedirect('http://101.50.2.56/Klaten_IbnuAbbas/uploadfiledatatambah/uploads/'.rawurlencode($path));
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
 
         $this->actingAs($admin)
             ->get('/tata-usaha/master-siswa')

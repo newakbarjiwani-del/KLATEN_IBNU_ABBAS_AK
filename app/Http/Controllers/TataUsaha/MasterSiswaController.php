@@ -18,6 +18,7 @@ use App\TataUsaha\TataUsahaMenu;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -310,7 +311,7 @@ class MasterSiswaController extends Controller
         return back()->with('status', 'Nilai data tambahan dihapus.');
     }
 
-    public function berkas(int $custid, int $atribut): RedirectResponse|StreamedResponse
+    public function berkas(int $custid, int $atribut): Response|StreamedResponse
     {
         $santri = Santri::query()->findOrFail($custid);
         $this->pastikanUnit($santri);
@@ -337,13 +338,17 @@ class MasterSiswaController extends Controller
             abort(404);
         }
 
-        $url = $this->files->url(RaportFileStorage::FILE_TAMBAHAN, $path);
+        $isi = $this->files->contents(RaportFileStorage::FILE_TAMBAHAN, $path);
 
-        if ($url === null) {
+        if ($isi === null) {
             abort(404);
         }
 
-        return redirect()->away($url);
+        return response($isi, 200, [
+            'Content-Type' => $this->files->mime($path),
+            'Content-Disposition' => 'inline; filename="'.$path.'"',
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
     }
 
     private function simpanBerkas(StoreSiswaNilaiRequest $request, int $custid, SiswaAtribut $atribut, ?SiswaAtributNilai $tersimpan): void

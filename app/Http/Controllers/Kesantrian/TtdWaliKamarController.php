@@ -8,6 +8,7 @@ use App\Models\TtdWaliKamar;
 use App\Services\RaportFileStorage;
 use App\Services\RaportStorageException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -74,7 +75,7 @@ class TtdWaliKamarController extends Controller
         return back()->with('status', 'Tanda tangan wali kamar dihapus.');
     }
 
-    public function berkas(int $id): RedirectResponse|StreamedResponse
+    public function berkas(int $id): Response|StreamedResponse
     {
         $ttd = TtdWaliKamar::query()->findOrFail($id);
         $path = (string) $ttd->berkas;
@@ -87,13 +88,17 @@ class TtdWaliKamarController extends Controller
             return Storage::disk('local')->response($path);
         }
 
-        $url = $this->files->url(RaportFileStorage::TTD, $path);
+        $isi = $this->files->contents(RaportFileStorage::TTD, $path);
 
-        if ($url === null) {
+        if ($isi === null) {
             abort(404);
         }
 
-        return redirect()->away($url);
+        return response($isi, 200, [
+            'Content-Type' => $this->files->mime($path),
+            'Content-Disposition' => 'inline; filename="'.$path.'"',
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
     }
 
     private function namaBerkas(UploadedFile $berkas, string $nama): string
