@@ -1,22 +1,29 @@
 <?php
 ini_set('display_errors', '0');
 
-$direktori = './uploads/';
+$direktori = __DIR__.'/uploads/';
 $max_size = 5 * 1024 * 1024;
 $allowed = ['jpg', 'jpeg', 'png', 'webp'];
 
-if (! is_dir($direktori)) {
-    mkdir($direktori, 0755, true);
-}
-
-if (isset($_POST['submit']) && isset($_FILES['file'])) {
+if (! is_dir($direktori) && ! @mkdir($direktori, 0775, true) && ! is_dir($direktori)) {
+    if (isset($_POST['submit'])) {
+        echo 'Upload folder missing and cannot be created.';
+    }
+} elseif (! is_writable($direktori)) {
+    if (isset($_POST['submit'])) {
+        echo 'Upload folder is not writable.';
+    }
+} elseif (isset($_POST['submit']) && isset($_FILES['file'])) {
     $nama_asli = (string) ($_FILES['file']['name'] ?? '');
     $nama_tmp = (string) ($_FILES['file']['tmp_name'] ?? '');
     $file_size = (int) ($_FILES['file']['size'] ?? 0);
+    $upload_error = (int) ($_FILES['file']['error'] ?? UPLOAD_ERR_NO_FILE);
     $nama_file = basename(str_replace('\\', '/', $nama_asli));
     $ext = strtolower(pathinfo($nama_file, PATHINFO_EXTENSION));
 
-    if ($nama_file === '') {
+    if ($upload_error !== UPLOAD_ERR_OK) {
+        echo 'Upload error code '.$upload_error;
+    } elseif ($nama_file === '') {
         echo 'Please upload image files';
     } elseif (! in_array($ext, $allowed, true)) {
         echo 'Only jpg, jpeg, png, webp allowed';
@@ -24,13 +31,13 @@ if (isset($_POST['submit']) && isset($_FILES['file'])) {
         echo 'File '.$nama_file.' failed to Upload, file too large, allowed : '.$max_size.' bytes.';
     } else {
         $target = $direktori.$nama_file;
-        if (file_exists($target)) {
-            unlink($target);
+        if (is_file($target)) {
+            @unlink($target);
         }
-        if (move_uploaded_file($nama_tmp, $target)) {
+        if (@move_uploaded_file($nama_tmp, $target) && is_file($target)) {
             echo 'The file '.$nama_file.' has been uploaded.';
         } else {
-            echo 'File '.$nama_file.' was not uploaded';
+            echo 'File '.$nama_file.' was not uploaded. Check uploads write permission.';
         }
     }
 }

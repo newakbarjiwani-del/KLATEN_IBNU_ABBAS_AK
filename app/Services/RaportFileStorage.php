@@ -76,7 +76,7 @@ class RaportFileStorage
         }
 
         if (! $response->successful() || ! str_contains($response->body(), 'has been uploaded')) {
-            throw new RaportStorageException('Berkas tidak tersimpan di server. Coba lagi.');
+            throw new RaportStorageException($this->pesanGagalSimpan($response->body()));
         }
 
         return $filename;
@@ -222,5 +222,28 @@ class RaportFileStorage
         $name = preg_replace('/[^\p{L}\p{N}.\- _()]+/u', '_', $name) ?? '';
 
         return trim($name, '._');
+    }
+
+    private function pesanGagalSimpan(string $body): string
+    {
+        $body = trim(preg_replace('/\s+/', ' ', strip_tags($body)) ?? '');
+
+        if (str_contains($body, 'not writable') || str_contains($body, 'write permission')) {
+            return 'Folder uploads di server belum bisa ditulis. Beri akses write pada folder uploads.';
+        }
+
+        if (str_contains($body, 'Upload folder missing')) {
+            return 'Folder uploads di server belum ada atau tidak bisa dibuat.';
+        }
+
+        if (str_contains($body, 'too large')) {
+            return 'Berkas terlalu besar untuk server penyimpanan.';
+        }
+
+        if (str_contains($body, 'Only jpg') || str_contains($body, 'not allowed')) {
+            return 'Tipe berkas tidak diizinkan oleh server penyimpanan.';
+        }
+
+        return 'Berkas tidak tersimpan di server. Coba lagi.';
     }
 }
