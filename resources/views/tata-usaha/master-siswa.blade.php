@@ -120,8 +120,9 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        @foreach (\App\TataUsaha\SiswaInfo::KOLOM as $kode => $label)
-                            <th class="{{ $kode === 'NOCUST' ? 'col-nis' : ($kode === 'NMCUST' ? 'col-name' : '') }}">{{ $label }}</th>
+                        <th>No</th>
+                        @foreach (\App\TataUsaha\SiswaInfo::KOLOM_ADMIN as $kode => $label)
+                            <th class="{{ $kode === 'NOCUST' ? 'col-nis' : ($kode === 'NMCUST' ? 'col-name' : ($kode === 'DESC05' ? 'col-desc' : '')) }}">{{ $label }}</th>
                         @endforeach
                         @foreach ($atribut as $item)
                             <th>{{ $item->nama }}</th>
@@ -131,7 +132,8 @@
                 <tbody>
                     @forelse ($siswa as $baris)
                         <tr>
-                            @foreach (\App\TataUsaha\SiswaInfo::KOLOM as $kode => $label)
+                            <td>{{ $siswa->firstItem() + $loop->index }}</td>
+                            @foreach (\App\TataUsaha\SiswaInfo::KOLOM_ADMIN as $kode => $label)
                                 @php($isi = \App\TataUsaha\SiswaInfo::teks($kode, $baris->getAttribute($kode)))
                                 @if ($kode === 'NMCUST')
                                     <td class="col-name">
@@ -141,7 +143,7 @@
                                     <td class="col-nis">{{ $isi }}</td>
                                 @elseif ($kode === 'STCUST')
                                     <td><span class="siswa-status {{ $isi === 'Aktif' ? 'is-aktif' : ($isi === 'Nonaktif' ? 'is-nonaktif' : '') }}">{{ $isi }}</span></td>
-                                @elseif (in_array($kode, ['DESC01', 'DESC04', 'DESC05', 'NUM2ND', 'GENUS', 'TOTPAY'], true))
+                                @elseif (in_array($kode, ['DESC04', 'DESC05', 'NUM2ND', 'GENUS', 'updated_sync'], true))
                                     <td class="col-desc">{!! nl2br(e($isi)) !!}</td>
                                 @else
                                     <td>{{ $isi }}</td>
@@ -164,7 +166,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ count(\App\TataUsaha\SiswaInfo::KOLOM) + $atribut->count() }}" class="text-center empty-state-box">
+                            <td colspan="{{ count(\App\TataUsaha\SiswaInfo::KOLOM_ADMIN) + $atribut->count() + 1 }}" class="text-center empty-state-box">
                                 <p style="margin: 8px 0; color: var(--ink-soft); font-size: 14px;">Tidak ada siswa pada filter ini.</p>
                             </td>
                         </tr>

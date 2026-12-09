@@ -7,6 +7,7 @@ use App\Models\SiswaAtributNilai;
 use App\Models\TtdWaliKamar;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -17,6 +18,18 @@ class RaportKesantrianCetakBuilder
     public const VERSI_V1 = 'v1';
 
     public const VERSI_V2 = 'v2';
+
+    public const CACHE_TTD_MAP = 'kesantrian.cetak.ttd.map';
+
+    /**
+     * @var array<string, string>
+     */
+    private array $gambarMemo = [];
+
+    /**
+     * @var array<string, bool>
+     */
+    private array $tabelMemo = [];
 
     /**
      * Susun payload design cetak untuk HTML, JSON API, atau generator PDF.
@@ -46,8 +59,10 @@ class RaportKesantrianCetakBuilder
         $kelas = trim((string) ($row->kelas ?? ''));
         $kamar = trim((string) ($row->kamar ?? ''));
         $hujroh = trim((string) ($row->hujroh ?? ''));
-        $namaWali = $this->namaWaliKamar($row);
-        $wali = $namaWali !== '' ? $namaWali : trim((string) ($row->wali_hujroh ?? ''));
+        $wali = trim((string) ($row->wali_hujroh ?? ''));
+        if ($wali === '') {
+            $wali = $this->namaWaliKamar($row);
+        }
         $semuaKategori = $this->susunKategori($kategori, is_array($row->nilai ?? null) ? $row->nilai : []);
         $nisAman = preg_replace('/[^\p{L}\p{N}_-]+/u', '', $nis) ?: 'raport';
 
@@ -200,7 +215,7 @@ class RaportKesantrianCetakBuilder
 
     public function catatanPelanggaranSiswa(string $nis, string $periode): string
     {
-        if ($nis === '' || ! Schema::hasTable('akademik_pelanggaran') || ! Schema::hasTable('akademik_ref_langgar')) {
+        if ($nis === '' || ! $this->adaTabel('akademik_pelanggaran') || ! $this->adaTabel('akademik_ref_langgar')) {
             return 'Tidak ada';
         }
 
@@ -236,11 +251,15 @@ class RaportKesantrianCetakBuilder
 
     public function namaWaliKamar(object $row): string
     {
-        if (! isset($row->CUSTID) || ! Schema::hasTable('siswa_atribut') || ! Schema::hasTable('siswa_atribut_nilai')) {
+        if (! isset($row->CUSTID) || ! $this->adaTabel('siswa_atribut') || ! $this->adaTabel('siswa_atribut_nilai')) {
             return '';
         }
 
-        $atributId = SiswaAtribut::query()->where('nama', 'Wali Hujroh')->value('id');
+        $atributId = Cache::remember('kesantrian.cetak.atribut.wali-hujroh', 3600, function (): ?int {
+            $id = SiswaAtribut::query()->where('nama', 'Wali Hujroh')->value('id');
+
+            return $id === null ? null : (int) $id;
+        });
 
         if ($atributId === null) {
             return '';
@@ -260,14 +279,10 @@ class RaportKesantrianCetakBuilder
             return '';
         }
 
-        if (Schema::hasTable('ttd_wali_kamar')) {
-            $tersimpan = TtdWaliKamar::query()->get()->first(
-                fn (TtdWaliKamar $ttd): bool => TtdWaliKamar::kunci($ttd->nama) === $kunci
-            );
+        $berkas = $this->petaTtd()[$kunci] ?? null;
 
-            if ($tersimpan !== null) {
-                return $this->berkasData((string) $tersimpan->berkas);
-            }
+        if (is_string($berkas) && $berkas !== '') {
+            return $this->berkasData($berkas);
         }
 
         if ($kunci === TtdWaliKamar::kunci('Syahidati Nur Shofi, S.Ag')) {
@@ -279,19 +294,43 @@ class RaportKesantrianCetakBuilder
 
     public function gambar(string $berkas): string
     {
+        if (array_key_exists($berkas, $this->gambarMemo)) {
+            return $this->gambarMemo[$berkas];
+        }
+
         $path = public_path($berkas);
 
         if (! is_file($path)) {
-            return '';
+            return $this->gambarMemo[$berkas] = '';
         }
 
-        $isi = file_get_contents($path);
+        $mtime = (string) filemtime($path);
+        $uri = Cache::remember('kesantrian.cetak.gambar.'.$berkas.'.'.$mtime, 86400, function () use ($path): string {
+            $isi = file_get_contents($path);
 
-        if ($isi === false) {
-            return '';
+            if ($isi === false) {
+                return '';
+            }
+
+            $mime = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+                'jpg', 'jpeg' => 'image/jpeg',
+                'webp' => 'image/webp',
+                default => 'image/png',
+            };
+
+            return 'data:'.$mime.';base64,'.base64_encode($isi);
+        });
+
+        return $this->gambarMemo[$berkas] = $uri;
+    }
+
+    public static function buangCacheTtd(?string $berkas = null): void
+    {
+        Cache::forget(self::CACHE_TTD_MAP);
+
+        if ($berkas !== null && $berkas !== '') {
+            Cache::forget('kesantrian.cetak.ttd.berkas.'.sha1($berkas));
         }
-
-        return 'data:image/png;base64,'.base64_encode($isi);
     }
 
     /**
@@ -377,25 +416,75 @@ class RaportKesantrianCetakBuilder
 
     private function berkasData(string $path): string
     {
-        $isi = null;
-
-        if (str_starts_with($path, 'ttd-wali/') && ! str_contains($path, '..') && Storage::disk('local')->exists($path)) {
-            $lokal = Storage::disk('local')->get($path);
-            $isi = is_string($lokal) ? $lokal : null;
-        } elseif ($path !== '' && ! str_contains($path, '/') && ! str_contains($path, '\\') && ! str_contains($path, '..')) {
-            $isi = app(RaportFileStorage::class)->contents(RaportFileStorage::TTD, $path);
-        }
-
-        if (! is_string($isi) || $isi === '') {
+        if ($path === '' || str_contains($path, '..')) {
             return '';
         }
 
-        $mime = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
-            'jpg', 'jpeg' => 'image/jpeg',
-            'webp' => 'image/webp',
-            default => 'image/png',
-        };
+        $cacheKey = 'kesantrian.cetak.ttd.berkas.'.sha1($path);
 
-        return 'data:'.$mime.';base64,'.base64_encode($isi);
+        $uri = Cache::remember($cacheKey, 3600, function () use ($path): string {
+            $isi = null;
+
+            if (str_starts_with($path, 'ttd-wali/') && Storage::disk('local')->exists($path)) {
+                $lokal = Storage::disk('local')->get($path);
+                $isi = is_string($lokal) ? $lokal : null;
+            } elseif (! str_contains($path, '/') && ! str_contains($path, '\\')) {
+                $isi = app(RaportFileStorage::class)->contents(RaportFileStorage::TTD, $path);
+            }
+
+            if (! is_string($isi) || $isi === '') {
+                return '';
+            }
+
+            $mime = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+                'jpg', 'jpeg' => 'image/jpeg',
+                'webp' => 'image/webp',
+                default => 'image/png',
+            };
+
+            return 'data:'.$mime.';base64,'.base64_encode($isi);
+        });
+
+        return is_string($uri) ? $uri : '';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function petaTtd(): array
+    {
+        if (! $this->adaTabel('ttd_wali_kamar')) {
+            return [];
+        }
+
+        /** @var array<string, string> $peta */
+        $peta = Cache::remember(self::CACHE_TTD_MAP, 600, function (): array {
+            $hasil = [];
+
+            foreach (TtdWaliKamar::query()->get(['nama', 'berkas']) as $ttd) {
+                $kunci = TtdWaliKamar::kunci((string) $ttd->nama);
+
+                if ($kunci !== '') {
+                    $hasil[$kunci] = (string) $ttd->berkas;
+                }
+            }
+
+            return $hasil;
+        });
+
+        return $peta;
+    }
+
+    private function adaTabel(string $tabel): bool
+    {
+        if (array_key_exists($tabel, $this->tabelMemo)) {
+            return $this->tabelMemo[$tabel];
+        }
+
+        return $this->tabelMemo[$tabel] = (bool) Cache::remember(
+            'kesantrian.cetak.schema.'.$tabel,
+            3600,
+            fn (): bool => Schema::hasTable($tabel),
+        );
     }
 }

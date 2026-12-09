@@ -396,7 +396,7 @@ function syncSiswa(): never
     $ditambah = 0;
     $diperbarui = 0;
     $sama = 0;
-    $daftarKolom = implode(', ', KOLOM_SCCTCUST);
+    $daftarKolom = implode(', ', KOLOM_SCCTCUST).', updated_sync';
     $setUpdate = [];
 
     foreach (KOLOM_SCCTCUST as $kolom) {
@@ -407,6 +407,7 @@ function syncSiswa(): never
         $setUpdate[] = $kolom.' = values('.$kolom.')';
     }
 
+    $setUpdate[] = 'updated_sync = NOW()';
     $updateSql = implode(', ', $setUpdate);
     $batch = [];
 
@@ -416,7 +417,7 @@ function syncSiswa(): never
         }
 
         $jumlahKolom = count(KOLOM_SCCTCUST);
-        $satu = '('.implode(', ', array_fill(0, $jumlahKolom, '?')).')';
+        $satu = '('.implode(', ', array_fill(0, $jumlahKolom, '?')).', NOW())';
         $sql = 'insert into scctcust ('.$daftarKolom.') values '
             .implode(', ', array_fill(0, count($batch) / $jumlahKolom, $satu))
             .' on duplicate key update '.$updateSql;
@@ -442,6 +443,8 @@ function syncSiswa(): never
                 $ditambah++;
             } elseif (tandaSiswa($item) === tandaSiswa($lokal[$custid])) {
                 $sama++;
+
+                continue;
             } else {
                 $diperbarui++;
             }

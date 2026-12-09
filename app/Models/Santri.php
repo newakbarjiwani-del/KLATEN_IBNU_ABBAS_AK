@@ -26,6 +26,16 @@ class Santri extends Model
         'DESC03',
     ];
 
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'updated_sync' => 'datetime',
+        ];
+    }
+
     public function nama(): string
     {
         return trim((string) $this->NMCUST);

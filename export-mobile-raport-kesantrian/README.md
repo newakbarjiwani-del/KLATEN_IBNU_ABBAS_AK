@@ -8,7 +8,8 @@ Folder ini berisi semua yang dibutuhkan untuk meniru unduhan raport kesantrian V
 export-mobile-raport-kesantrian/
 ├── README.md
 ├── docs/
-│   └── raport-kesantrian-unduh.md          # kontrak data + rencana API/WS PDF
+│   ├── raport-kesantrian-unduh.md          # kontrak data + rencana API/WS PDF
+│   └── kesantrian-ttd-wali-kamar.md        # TTD wali kamar untuk cetak mobile
 ├── payload/
 │   └── RaportKesantrianCetakBuilder.php    # source payload JSON (Laravel)
 ├── assets/
@@ -37,12 +38,19 @@ export-mobile-raport-kesantrian/
 Watermark ada di `design/partials/raport-cetak-latar.blade.php`.  
 Stempel V1 ada di `assets/raport-kesantrian-stempel.png` (sudah berisi tulisan Mengetahui + stempel + nama).
 
+## TTD wali kamar (penting untuk cetak mobile)
+
+Lihat `docs/kesantrian-ttd-wali-kamar.md`.
+
+Ringkas: field JSON `data.tanda_tangan.gambar_wali` sudah berisi data URI base64. Mobile harus memakai field itu di area Wali Kamar/Hujroh. Aset `assets/raport-kesantrian-ttd.png` hanya fallback nama Syahidati, bukan TTD semua wali.
+
 ## Cara pakai di mobile
 
 1. Salin seluruh folder ini ke project mobile.
 2. Untuk preview/HTML: render Blade/HTML dari `design/` dengan data dari API `cetak-data`.
-3. Untuk PDF: generate di server dari payload builder, jangan andalkan HTML Blade mentah di device.
-4. Path `@include('kesantrian.partials....')` di Blade Laravel perlu disesuaikan di project mobile (partial ada di `design/partials/`).
+3. Pastikan `tanda_tangan.gambar_wali` di-render ke `<img>` / image PDF (lihat docs TTD).
+4. Untuk PDF: generate di server dari payload builder, jangan andalkan HTML Blade mentah di device.
+5. Path `@include('kesantrian.partials....')` di Blade Laravel perlu disesuaikan di project mobile (partial ada di `design/partials/`).
 
 ## Endpoint data (dari back office)
 
@@ -50,7 +58,7 @@ Stempel V1 ada di `assets/raport-kesantrian-stempel.png` (sudah berisi tulisan M
 GET /kesantrian/data-raport-kesantrian/{urut}/cetak-data?versi=v1|v2&unit=...
 ```
 
-Detail kontrak: `docs/raport-kesantrian-unduh.md`.
+Detail kontrak: `docs/raport-kesantrian-unduh.md` dan `docs/kesantrian-ttd-wali-kamar.md`.
 
 ## Tidak ikut di folder ini
 

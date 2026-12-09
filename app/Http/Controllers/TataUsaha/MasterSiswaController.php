@@ -105,7 +105,7 @@ class MasterSiswaController extends Controller
             'groups' => TataUsahaMenu::groups(),
             'current' => TataUsahaMenu::find('master-siswa'),
             'santri' => $santri,
-            'kolom' => SiswaInfo::KOLOM,
+            'kolom' => SiswaInfo::KOLOM_ADMIN,
             'atribut' => $atribut,
             'nilai' => $nilai,
         ]);

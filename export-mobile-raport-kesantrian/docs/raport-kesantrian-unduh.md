@@ -27,7 +27,7 @@ Source of truth payload:
 | Nilai butir | `akademik_nilai_raport_kesantrian` |
 | Kategori/butir | `KategoriRaportKesantrian::untuk($unit)` |
 | Kamar / Hujroh / Wali Hujroh | `siswa_atribut` + `siswa_atribut_nilai` (jenis teks) |
-| TTD wali | `ttd_wali_kamar` (cocok nama Wali Hujroh), fallback `public/raport-kesantrian-ttd.png` hanya untuk Syahidati |
+| TTD wali | `ttd_wali_kamar` (cocok nama Wali Hujroh), fallback `public/raport-kesantrian-ttd.png` hanya untuk Syahidati — detail mobile: [`kesantrian-ttd-wali-kamar.md`](kesantrian-ttd-wali-kamar.md) |
 | Stempel Putri (V1) | `public/raport-kesantrian-stempel.png` (sudah berisi Mengetahui + stempel + nama) |
 | Catatan / amanat | `r.Catatan` |
 | Catatan pelanggaran (V2) | `akademik_pelanggaran` + `akademik_ref_langgar`, filter `NOCUST` + `thn_aka = periode`, hanya baris `id_pelanggaran` (bukan remisi). Kosong → `Tidak ada` |
@@ -130,6 +130,7 @@ Referensi visual lama: `tamplateRaportKesTripoli.html` (hasil pdf2html, jangan d
 Catatan:
 
 - `tanda_tangan.*.gambar_*` berupa data URI base64 agar mobile/PDF generator tidak perlu akses file lokal.
+- Khusus TTD wali kamar (`gambar_wali`): lihat checklist mobile di [`kesantrian-ttd-wali-kamar.md`](kesantrian-ttd-wali-kamar.md).
 - Untuk V1, `halaman_pertama` = 3 kategori pertama, `halaman_kedua` = sisanya.
 - Untuk V2, semua kategori ada di `kategori` / `halaman_pertama`.
 

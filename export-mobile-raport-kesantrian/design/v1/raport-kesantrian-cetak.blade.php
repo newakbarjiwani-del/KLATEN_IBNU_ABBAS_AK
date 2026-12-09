@@ -4,60 +4,113 @@
     <meta charset="utf-8">
     <title>Laporan Akhlak {{ trim((string) $row->NMCUST) }}</title>
     <style>
-        @page { size: A4; margin: 10mm; }
+        @page { size: A4; margin: 0; }
         * { box-sizing: border-box; }
         body { margin: 0; color: #111; font-family: "Times New Roman", Times, serif; background: #d9d9d9; }
         .alat { position: sticky; top: 0; z-index: 5; display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; background: #102433; }
         .alat button { height: 34px; padding: 0 14px; border: 0; border-radius: 2px; background: #0875ab; color: #fff; font-family: "Segoe UI", sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; }
-        .lembar { position: relative; width: 210mm; min-height: 297mm; margin: 12px auto; padding: 10mm 16mm 20mm; background: #fff; overflow: visible; }
-        .latar { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-        .air { position: absolute; inset: -42% -24%; display: flex; flex-direction: column; justify-content: space-evenly; transform: rotate(-32deg); }
-        .air span { color: rgba(126, 186, 220, 0.42); font-family: "Segoe UI", Tahoma, sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 0.2em; white-space: nowrap; }
-        .cap-tengah { position: absolute; z-index: 0; left: 50%; top: 46%; width: 340px; transform: translate(-50%, -50%); opacity: 0.08; pointer-events: none; }
-        .isi { position: relative; z-index: 1; }
-        .kop { display: block; width: 100%; height: auto; }
-        .kepala { display: grid; grid-template-columns: 92px 1fr; gap: 8px; align-items: center; }
-        .kepala img { width: 86px; height: 86px; object-fit: contain; }
+        .lembar { position: relative; width: 210mm; min-height: 297mm; margin: 12px auto; padding: 8mm 10mm 18mm; background: #fff; overflow: hidden; }
+        .latar { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; overflow: hidden; pointer-events: none; }
+        .air {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 180%;
+            height: 180%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-evenly;
+            align-items: center;
+            transform: translate(-50%, -50%) rotate(-32deg);
+        }
+        .air span {
+            display: block;
+            width: 100%;
+            color: rgba(126, 186, 220, 0.22);
+            font-family: "Segoe UI", Tahoma, sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.16em;
+            white-space: nowrap;
+            text-align: center;
+        }
+        .cap-tengah { position: absolute; z-index: 0; left: 50%; top: 48%; width: 280px; transform: translate(-50%, -50%); opacity: 0.05; pointer-events: none; }
+        .isi { position: relative; z-index: 1; padding-bottom: 14mm; }
+        .kop { display: block; width: 100%; max-width: 100%; height: auto; margin: 0 0 2mm; object-fit: fill; object-position: top center; }
+        .kepala { display: grid; grid-template-columns: 78px 1fr; gap: 8px; align-items: center; width: 100%; }
+        .kepala img { width: 70px; height: 70px; object-fit: contain; }
         .naskah { text-align: center; }
-        .naskah strong { display: block; font-size: 15.5px; line-height: 1.2; letter-spacing: 0.01em; }
-        .naskah p { margin: 3px 0 0; font-size: 11.5px; line-height: 1.35; }
+        .naskah strong { display: block; font-size: 14px; line-height: 1.15; letter-spacing: 0.01em; }
+        .naskah p { margin: 2px 0 0; font-size: 10.5px; line-height: 1.3; }
         .naskah a { color: #1a66c2; }
-        .garis-kop { height: 0; margin: 7px 0 10px; border: 0; border-top: 2.5px solid #222; }
-        .judul { margin: 8px 0 20px; text-align: center; font-size: 17px; font-weight: 700; letter-spacing: 0.02em; }
-        .identitas { width: auto; margin: 0 0 6px 22px; border-collapse: collapse; font-size: 15px; }
-        .identitas th { width: 156px; padding: 3px 0; font-weight: 700; text-align: left; }
-        .identitas td { padding: 3px 10px 3px 0; font-weight: 400; }
-        .identitas td.titik { width: 16px; padding-right: 10px; }
-        .bagian { margin: 18px 0 5px; font-size: 15px; font-weight: 700; letter-spacing: 0.04em; }
-        table.nilai { width: 100%; border-collapse: collapse; font-size: 14px; background: transparent; }
-        table.nilai th, table.nilai td { border: 1px solid #111; padding: 5px 8px; background: transparent; }
+        .garis-kop { height: 0; margin: 5px 0 8px; border: 0; border-top: 2.5px solid #222; }
+        .judul { margin: 4px 0 10px; text-align: center; font-size: 16px; font-weight: 700; letter-spacing: 0.02em; }
+        .identitas { width: auto; margin: 0 0 4px 12px; border-collapse: collapse; font-size: 13.5px; }
+        .identitas th { width: 140px; padding: 1px 0; font-weight: 700; text-align: left; }
+        .identitas td { padding: 1px 8px 1px 0; font-weight: 400; }
+        .identitas td.titik { width: 14px; padding-right: 8px; }
+        .blok-nilai { }
+        .bagian { margin: 8px 0 3px; font-size: 13.5px; font-weight: 700; letter-spacing: 0.04em; }
+        table.nilai { width: 100%; border-collapse: collapse; font-size: 12.5px; background: transparent; }
+        table.nilai th, table.nilai td { border: 1px solid #111; padding: 3px 6px; background: transparent; }
         table.nilai th { font-weight: 700; text-align: center; }
-        table.nilai td.no { width: 46px; text-align: center; }
-        table.nilai td.ket { width: 36%; text-align: center; }
-        .catatan-judul { margin: 28px 0 12px; text-align: center; font-size: 15px; font-weight: 700; }
-        .catatan { min-height: 132px; padding: 16px 22px; border: 1px solid #111; font-size: 14.5px; line-height: 1.55; text-align: center; }
-        .ttd { display: grid; grid-template-columns: 1fr 1fr; margin-top: 28px; font-size: 15px; text-align: center; }
-        .ttd .tanggal { grid-column: 2; margin: 0 0 18px; font-weight: 700; }
+        table.nilai td.no { width: 40px; text-align: center; }
+        table.nilai td.ket { width: 32%; text-align: center; }
+        .catatan-judul { margin: 16px 0 8px; text-align: center; font-size: 14px; font-weight: 700; }
+        .catatan { min-height: 72px; padding: 10px 14px; border: 1px solid #111; font-size: 13px; line-height: 1.4; text-align: center; background: transparent; }
+        .ttd { display: grid; grid-template-columns: 1fr 1fr; margin-top: 18px; font-size: 13.5px; text-align: center; }
+        .ttd .tanggal { grid-column: 2; margin: 0 0 12px; font-weight: 700; }
         .ttd .jabatan { font-weight: 700; }
-        .ttd .ruang { height: 72px; }
-        .kotak-ttd { position: relative; height: 72px; margin: 4px auto 0; }
-        .ttd-wali { position: absolute; left: 50%; bottom: -18px; transform: translateX(-50%); height: 118px; width: auto; max-width: 240px; object-fit: contain; z-index: 1; pointer-events: none; }
+        .ttd .ruang { height: 64px; }
+        .kotak-ttd { position: relative; height: 64px; margin: 2px auto 0; }
+        .ttd-wali { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); height: 100px; width: auto; max-width: 210px; object-fit: contain; z-index: 1; pointer-events: none; }
+        .ttd .garis { width: 180px; margin: 0 auto; border-top: 1px solid #222; }
+        .ttd .nama-ttd { margin-top: 2px; font-weight: 700; position: relative; z-index: 2; }
         .kotak-ttd + .nama-ttd { margin-top: 0; }
-        .ttd .garis { width: 210px; margin: 0 auto; border-top: 1px solid #222; }
-        .ttd .nama-ttd { margin-top: 4px; font-weight: 700; position: relative; z-index: 2; }
-        .mengetahui { margin-top: 16px; text-align: center; font-size: 15px; }
+        .mengetahui { margin-top: 12px; text-align: center; font-size: 13.5px; }
         .mengetahui .jabatan, .mengetahui .nama-ttd { font-weight: 700; }
-        .kotak-stempel { position: relative; height: 170px; margin: 8px auto 0; }
-        .stempel { position: absolute; left: 50%; top: 28px; transform: translateX(-50%); width: 300px; max-width: 95%; height: auto; z-index: 1; pointer-events: none; }
-        .kaki { position: absolute; z-index: 1; right: 16mm; bottom: 9mm; left: 16mm; }
+        .kotak-stempel { position: relative; height: 150px; margin: 6px auto 0; }
+        .stempel { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); width: 250px; max-width: 90%; height: auto; z-index: 1; pointer-events: none; }
+        .kaki { position: absolute; z-index: 2; right: 10mm; bottom: 8mm; left: 10mm; }
         .kaki-garis { display: flex; align-items: flex-start; }
-        .kaki-bar { flex: 1; height: 8px; background: linear-gradient(90deg, #b9ddf4, #8ec6ea); }
-        .kaki-nomor { width: 28px; height: 24px; margin-left: 0; display: flex; align-items: center; justify-content: center; background: #79b7e2; color: #fff; font-family: "Segoe UI", sans-serif; font-size: 13px; font-weight: 700; }
-        .kaki-teks { margin-top: 2px; color: #3d92c6; font-family: "Times New Roman", Times, serif; font-size: 12px; font-style: italic; }
+        .kaki-bar { flex: 1; height: 7px; background: linear-gradient(90deg, #b9ddf4, #8ec6ea); }
+        .kaki-nomor { width: 26px; height: 22px; margin-left: 0; display: flex; align-items: center; justify-content: center; background: #79b7e2; color: #fff; font-family: "Segoe UI", sans-serif; font-size: 12px; font-weight: 700; }
+        .kaki-teks { margin-top: 2px; color: #3d92c6; font-family: "Times New Roman", Times, serif; font-size: 11px; font-style: italic; }
         @media print {
             body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .alat { display: none; }
-            .lembar { width: auto; min-height: 270mm; margin: 0; page-break-after: always; }
+            .lembar {
+                width: 210mm;
+                min-height: 297mm;
+                height: 297mm;
+                margin: 0;
+                padding: 8mm 10mm 18mm;
+                overflow: hidden;
+                page-break-after: always;
+                break-after: page;
+            }
+            .lembar:last-of-type {
+                page-break-after: auto;
+                break-after: auto;
+            }
+            .kop {
+                width: 100%;
+                max-width: 100%;
+                height: auto;
+                object-fit: fill;
+            }
+            .latar {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+            }
+            .kaki {
+                position: absolute;
+                left: 10mm;
+                right: 10mm;
+                bottom: 8mm;
+            }
         }
     </style>
 </head>

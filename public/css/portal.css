@@ -2038,6 +2038,61 @@ a.btn-unduh:hover {
     border-color: var(--brand);
 }
 
+.cetak-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(16, 36, 51, 0.45);
+    backdrop-filter: blur(2px);
+}
+
+.cetak-loading[hidden] {
+    display: none !important;
+}
+
+.cetak-loading-card {
+    width: min(360px, calc(100vw - 32px));
+    padding: 22px 20px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 18px 40px rgba(16, 36, 51, 0.22);
+    text-align: center;
+}
+
+.cetak-loading-card strong {
+    display: block;
+    margin-top: 12px;
+    color: #102433;
+    font-size: 16px;
+}
+
+.cetak-loading-card p {
+    margin: 6px 0 0;
+    color: #5b6b7c;
+    font-size: 13px;
+}
+
+.cetak-loading-spinner {
+    width: 36px;
+    height: 36px;
+    margin: 0 auto;
+    border: 3px solid #d7e8f3;
+    border-top-color: #0875ab;
+    border-radius: 50%;
+    animation: cetak-spin 0.8s linear infinite;
+}
+
+body.is-cetak-loading {
+    overflow: hidden;
+}
+
+@keyframes cetak-spin {
+    to { transform: rotate(360deg); }
+}
+
 .data-table th.col-action {
     text-align: right;
 }

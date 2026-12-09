@@ -50,6 +50,7 @@ class TataUsahaMasterSiswaTest extends TestCase
             $table->string('DESC05', 250)->nullable();
             $table->string('TOTPAY', 15)->nullable();
             $table->string('GENUS', 15)->nullable();
+            $table->timestamp('updated_sync')->nullable();
         });
 
         Schema::create('siswa_atribut', function (Blueprint $table) {
@@ -81,6 +82,7 @@ class TataUsahaMasterSiswaTest extends TestCase
             'DESC02' => 'VII',
             'DESC03' => 'A',
             'DESC05' => 'Alamat uji',
+            'updated_sync' => '2026-03-09 14:30:00',
         ]);
 
         $this->actingAs($admin)
@@ -95,10 +97,17 @@ class TataUsahaMasterSiswaTest extends TestCase
             ->assertSee('Ahmad Uji')
             ->assertSee('Aktif')
             ->assertSee('Tidak terpakai')
-            ->assertSee('Nomor kedua')
-            ->assertSee('Total pembayaran')
+            ->assertSee('Nomor pendaftaran')
+            ->assertSee('Updated Sync')
+            ->assertSee('09/03/2026 14:30')
             ->assertSee('Alamat uji')
-            ->assertDontSee('STCUST');
+            ->assertDontSee('STCUST')
+            ->assertDontSee('Total pembayaran')
+            ->assertDontSee('Kode 01')
+            ->assertDontSee('Uraian 01')
+            ->assertDontSee('Kode 03')
+            ->assertDontSee('Kode 05')
+            ->assertDontSee('>ID</th>', false);
 
         $this->actingAs($admin)
             ->get('/tata-usaha/master-siswa?status=0')
@@ -110,7 +119,10 @@ class TataUsahaMasterSiswaTest extends TestCase
             ->assertOk()
             ->assertSee('Aktif')
             ->assertSee('Alamat uji')
-            ->assertDontSee('TDK TERPAKAI');
+            ->assertSee('Updated Sync')
+            ->assertDontSee('TDK TERPAKAI')
+            ->assertDontSee('Total pembayaran')
+            ->assertDontSee('Kode 01');
     }
 
     public function test_page_size_limits_how_many_students_are_shown(): void
@@ -504,7 +516,7 @@ class TataUsahaMasterSiswaTest extends TestCase
             ->assertSee('Total pembayaran')
             ->assertSee('1000')
             ->assertSee('Hanya Lokal')
-            ->assertSee('Nomor kedua')
+            ->assertSee('Nomor pendaftaran')
             ->assertSee('Terapkan sync');
 
         Http::assertSent(function ($request): bool {

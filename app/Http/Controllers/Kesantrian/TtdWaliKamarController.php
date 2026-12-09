@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Kesantrian\StoreTtdWaliKamarRequest;
 use App\Models\TtdWaliKamar;
 use App\Services\RaportFileStorage;
+use App\Services\RaportKesantrianCetakBuilder;
 use App\Services\RaportStorageException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -46,6 +47,7 @@ class TtdWaliKamarController extends Controller
                 'nama' => $nama,
                 'berkas' => $path,
             ]);
+            RaportKesantrianCetakBuilder::buangCacheTtd($path);
 
             return back()->with('status', 'Tanda tangan wali kamar disimpan.');
         }
@@ -54,6 +56,8 @@ class TtdWaliKamarController extends Controller
         $ada->nama = $nama;
         $ada->berkas = $path;
         $ada->save();
+        RaportKesantrianCetakBuilder::buangCacheTtd($lama);
+        RaportKesantrianCetakBuilder::buangCacheTtd($path);
 
         if ($lama !== $path && $this->berkasLokal($lama)) {
             Storage::disk('local')->delete($lama);
@@ -67,6 +71,7 @@ class TtdWaliKamarController extends Controller
         $ttd = TtdWaliKamar::query()->findOrFail($id);
         $path = (string) $ttd->berkas;
         $ttd->delete();
+        RaportKesantrianCetakBuilder::buangCacheTtd($path);
 
         if ($this->berkasLokal($path)) {
             Storage::disk('local')->delete($path);

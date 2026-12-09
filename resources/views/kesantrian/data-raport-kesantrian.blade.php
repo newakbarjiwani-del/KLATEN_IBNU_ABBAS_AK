@@ -255,8 +255,8 @@
 
                                 <td class="col-action">
                                     <div class="row-actions">
-                                    <a class="btn-unduh" target="_blank" rel="noopener" download="laporan-akhlak-{{ trim((string) $row->NOCUST) }}.html" href="{{ route('kesantrian.data-raport-kesantrian.unduh', ['urut' => $row->urut, 'unit' => $selectedUnit]) }}">Unduh</a>
-                                    <a class="btn-unduh" target="_blank" rel="noopener" download="rapor-kesantrian-v2-{{ trim((string) $row->NOCUST) }}.html" href="{{ route('kesantrian.data-raport-kesantrian.unduh-v2', ['urut' => $row->urut, 'unit' => $selectedUnit]) }}">Unduh V2</a>
+                                    <a class="btn-unduh js-cetak-raport" href="{{ route('kesantrian.data-raport-kesantrian.unduh', ['urut' => $row->urut, 'unit' => $selectedUnit]) }}" data-nama="laporan-akhlak-{{ trim((string) $row->NOCUST) }}.html">Unduh</a>
+                                    <a class="btn-unduh js-cetak-raport" href="{{ route('kesantrian.data-raport-kesantrian.unduh-v2', ['urut' => $row->urut, 'unit' => $selectedUnit]) }}" data-nama="rapor-kesantrian-v2-{{ trim((string) $row->NOCUST) }}.html">Unduh V2</a>
                                     <button type="button" class="btn-row-delete" data-urut="{{ $row->urut }}" data-nama="{{ trim((string) $row->NMCUST) ?: trim((string) $row->NOCUST) }}" data-periode="{{ $row->periode }}" title="Hapus baris ini">
                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;">
                                             <polyline points="3 6 5 6 21 6"></polyline>
@@ -332,12 +332,73 @@
     </dialog>
     @endif
 
+    <div id="cetak-loading" class="cetak-loading" hidden>
+        <div class="cetak-loading-card">
+            <div class="cetak-loading-spinner" aria-hidden="true"></div>
+            <strong>Menyiapkan cetak...</strong>
+            <p>Mohon tunggu, berkas raport sedang diproses.</p>
+        </div>
+    </div>
+
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             var checkAll = document.getElementById('check-all');
             var rowCheckboxes = document.querySelectorAll('.row-checkbox');
             var btnBulkDelete = document.getElementById('btn-hapus-terpilih');
             var formBulkDelete = document.getElementById('form-bulk-delete');
+            var cetakLoading = document.getElementById('cetak-loading');
+            var cetakSedangJalan = false;
+
+            function tampilkanLoadingCetak(aktif) {
+                if (!cetakLoading) {
+                    return;
+                }
+                cetakLoading.hidden = !aktif;
+                document.body.classList.toggle('is-cetak-loading', aktif);
+            }
+
+            document.querySelectorAll('a.js-cetak-raport').forEach(function (tautan) {
+                tautan.addEventListener('click', function (event) {
+                    event.preventDefault();
+                    if (cetakSedangJalan) {
+                        return;
+                    }
+
+                    var url = tautan.getAttribute('href');
+                    var nama = tautan.getAttribute('data-nama') || 'raport-kesantrian.html';
+                    if (!url) {
+                        return;
+                    }
+
+                    cetakSedangJalan = true;
+                    tampilkanLoadingCetak(true);
+
+                    fetch(url, {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        headers: { 'Accept': 'text/html' },
+                    }).then(function (response) {
+                        if (!response.ok) {
+                            throw new Error('Gagal menyiapkan cetak');
+                        }
+                        return response.blob();
+                    }).then(function (blob) {
+                        var objekUrl = URL.createObjectURL(blob);
+                        var unduh = document.createElement('a');
+                        unduh.href = objekUrl;
+                        unduh.download = nama;
+                        document.body.appendChild(unduh);
+                        unduh.click();
+                        unduh.remove();
+                        URL.revokeObjectURL(objekUrl);
+                    }).catch(function () {
+                        window.location.href = url;
+                    }).finally(function () {
+                        cetakSedangJalan = false;
+                        tampilkanLoadingCetak(false);
+                    });
+                });
+            });
 
             function updateBulkDeleteState() {
                 var checkedCount = 0;
